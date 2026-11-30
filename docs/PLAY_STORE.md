@@ -1,0 +1,83 @@
+# Getting Charge Dock onto Google Play
+
+The build side is already in `.github/workflows/build.yml`. On every push to `main`, after the web tests and the debug
+APK build pass, a `release` job builds a signed `.aab` and, once the secrets below exist, uploads it to the **internal
+testing** track. Until the secrets exist the job still runs, makes an unsigned `.aab`, and skips the upload, so it never
+fails for lack of setup. The signed bundle is also kept as the `charge-dock-release-aab` artifact on each run.
+
+Production stays a button you press in Play Console. Nothing is ever published to everyone automatically.
+
+## What only you can do
+
+### 1. A developer account
+Create one at https://play.google.com/console (one-time fee, identity check). The identity check can take days.
+
+### 2. The app in Play Console
+Create the app with the package name **`app.chargedock`** (it can never be changed afterwards). Fill in:
+
+- Name, short description (80 characters) and full description.
+- App icon (512 x 512), a feature graphic (1024 x 500) and at least two phone screenshots.
+- **Privacy policy**, a public web page. The honest short version: the app uses the internet only to fetch the weather
+  (open-meteo.com) and a rough location from the connection (get.geojs.io); it stores its settings on the phone and
+  collects, shares and sells nothing. GitHub Pages is a free place to host it.
+- **Data safety** form: no data collected, none shared (the weather requests send no account, ID or personal data).
+- **Content rating** questionnaire (nothing sensitive in the app).
+- Target audience: adults or everyone; not designed for children.
+
+Then upload the **first** build by hand (Production or Internal testing, "Create new release"). Take the `.aab` from the
+`charge-dock-release-aab` artifact of any run once the signing key below is in place. Accept **Play App Signing** when
+asked: Google keeps the real signing key and your key becomes the *upload key*.
+
+### 3. The upload key (never committed)
+On your computer, once:
+
+```bash
+keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+It asks for a password and some details. **Keep `upload.keystore` and its passwords somewhere safe** (a password manager).
+If you lose it, Google can reset an upload key, but it takes a support request.
+
+Make it pasteable:
+
+```bash
+base64 -w0 upload.keystore > upload.keystore.base64
+```
+
+### 4. A service account for uploads
+In Play Console: **Setup > API access**. Link or create a Google Cloud project, create a **service account**, create a
+JSON key for it, then in Play Console **grant it access to the app** with permission to release to testing tracks
+(the "Release to testing tracks" permission is enough; do not give it more).
+
+### 5. Four secrets and one variable in GitHub
+Repository **Settings > Secrets and variables > Actions**:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `UPLOAD_KEYSTORE_BASE64` | secret | the contents of `upload.keystore.base64` |
+| `UPLOAD_KEYSTORE_PASSWORD` | secret | the keystore password |
+| `UPLOAD_KEY_ALIAS` | secret | `upload` (or the alias you chose) |
+| `UPLOAD_KEY_PASSWORD` | secret | the key password (the same as the keystore password if you did not set another) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | secret | the whole contents of the service account's JSON key |
+| `PLAY_RELEASE_STATUS` | **variable** (optional) | `draft` until the app has left draft in Play Console; remove it afterwards |
+
+Until the first manual upload is done and the app is out of draft, Play rejects an upload with status `completed`. Set
+`PLAY_RELEASE_STATUS` to `draft` while that is the case.
+
+## Before production
+
+New personal developer accounts must usually run a **closed test with about 12 testers for 14 days** before Play lets the
+app go to production. The exact numbers change, so read what Play Console shows under **Testing and release**. The internal
+track needs none of this and works within minutes for up to 100 testers.
+
+## Notes
+
+- **Version numbers** come from the workflow run number (`versionCode` = run number, `versionName` = `1.0.<run>`), so each
+  build is higher than the last. Play rejects a repeat.
+- **Debug and release use different keys.** The debug APK keeps using the committed debug key. The Play build uses the
+  upload key, so a Play install and a sideloaded debug APK cannot update each other: uninstall one before installing the
+  other (your settings do not carry across).
+- **No key in the repository.** Only the debug key is committed (its password is `android` on purpose, and it is not used
+  for Play). The upload key and the service account exist only in GitHub's secrets.
+- **Screen savers on Play:** apps that provide a screen saver (a `DreamService`) are allowed. If review asks about the
+  permissions, the only one is internet, for the weather line.

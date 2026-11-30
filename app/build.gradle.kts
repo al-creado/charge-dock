@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// CI sets these for the Play Store build. Without them (a normal local or debug build) nothing changes.
+val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1   // goes up on every build, which Play requires
+val uploadKeystore: String? = System.getenv("UPLOAD_KEYSTORE_FILE")
+
 android {
     namespace = "app.chargedock"
     compileSdk = 35
@@ -11,8 +15,8 @@ android {
         applicationId = "app.chargedock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = runNumber
+        versionName = "1.0.$runNumber"
     }
 
     // A fixed debug key, so a newer APK installs over an older one and keeps the owner's settings.
@@ -22,6 +26,22 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        // The key that signs what is uploaded to Google Play. It lives in GitHub's secrets, never in the repository.
+        if (uploadKeystore != null) {
+            create("release") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (uploadKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 

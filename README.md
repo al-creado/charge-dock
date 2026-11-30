@@ -65,3 +65,7 @@ Internet (for the weather line only). Nothing else: no notification access, no l
 - GitHub Actions runs the page tests, the Android unit tests, and builds the debug APK whenever something is merged to `main`.
   The Android build only runs on `main`; on other branches only the page tests can be run by hand (Actions tab, **build**, **Run workflow**).
 - Design: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/`.
+
+## Google Play
+
+Every push to `main` also builds a release bundle and, once the secrets are set up, uploads it to Play's internal testing track. The setup steps (developer account, upload key, service account, store listing) are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
