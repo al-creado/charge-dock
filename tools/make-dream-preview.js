@@ -15,9 +15,7 @@ const { chromium } = require('playwright');
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
     window.setBattery(0.64, true, 3300, true);
-    window.setNotifications([{ app: 'Messages', count: 2 }, { app: 'Mail', count: 3 }, { app: 'Calendar', count: 1 }]);
-    document.getElementById('notifTile').dataset.state = 'ready';
-    document.getElementById('notifLabel').textContent = 'Notifications';
+    window.setNextAlarm(new Date(2026, 10, 18, 6, 30).getTime());
   });
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
   await page.addStyleTag({ content: '.bottom { display: none; } :root { --top-inset: var(--gap); }' });          // no buttons in the picture

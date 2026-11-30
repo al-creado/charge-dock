@@ -2,5 +2,4 @@
 <resources>
     <string name="app_name">Charge Dock</string>
     <string name="setup_missing">Could not open Screen saver settings. Look in Settings, Display, Screen saver.</string>
-    <string name="notif_missing">Could not open Notification access. Look in Settings, Apps, Special app access.</string>
 </resources>

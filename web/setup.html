@@ -39,9 +39,6 @@
   ol li::before { content: counter(step); font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: 700; color: var(--accent); font-size: 16px; }
   .card p { color: var(--muted); font-size: 13px; line-height: 1.5; }
   .secondary { background: var(--surface-2); border: 1px solid var(--line); }
-  #notifStatus { padding: .3em .9em; border-radius: 99px; border: 1px solid var(--line); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-  #notifStatus[data-state="on"] { color: var(--good); border-color: var(--good); }
-  #notifStatus[data-state="off"] { color: var(--accent); border-color: var(--accent); }
   .tip { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-align: center; line-height: 1.5; padding-block: calc(var(--gap) * .25); }
 </style>
 </head>
@@ -49,7 +46,7 @@
 <main class="wrap">
   <header>
     <h1 id="title">Charge Dock</h1>
-    <p class="lead">A bedside dock for your phone: clock, battery and notifications.</p>
+    <p class="lead">A bedside dock for your phone: clock, battery and your next alarm.</p>
   </header>
 
   <button id="openDock"><b>Open dock</b><small>Works any time, charging or not</small></button>
@@ -62,12 +59,6 @@
       <li>Set When to start to While charging.</li>
     </ol>
     <button class="secondary" id="screenSaver">Screen saver settings</button>
-  </section>
-
-  <section class="card" id="notifCard">
-    <div class="card-head"><h2>Notifications</h2><span id="notifStatus" data-state="unknown">&hellip;</span></div>
-    <p>Shows app names and counts only, never message text.</p>
-    <button class="secondary" id="notifAccess">Notification access</button>
   </section>
 
   <p class="tip">Swipe up from the bottom to leave the dock.</p>
@@ -102,13 +93,6 @@
   const call = name => () => { const h = window.SetupHost; if (h && typeof h[name] === 'function') h[name](); };
   $('openDock').onclick = call('openDock');
   $('screenSaver').onclick = call('openScreenSaverSettings');
-  $('notifAccess').onclick = call('openNotificationAccess');
-  // The app reports whether notification access is granted, on load and each time you come back to this page.
-  window.setNotificationAccess = granted => {
-    const el = $('notifStatus');
-    el.dataset.state = granted ? 'on' : 'off';
-    el.textContent = granted ? 'On' : 'Off';
-  };
 </script>
 </body>
 </html>

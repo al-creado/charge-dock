@@ -4,7 +4,7 @@ Tick each line pass or fail. Any fail is a bug to report.
 
 ## Install and preview
 - [ ] The APK installs and **Charge Dock** appears in the app list.
-- [ ] Opening the app shows the styled front page: dot-matrix title, a red **Open dock** button, a start-when-charging card and a notifications card.
+- [ ] Opening the app shows the styled front page: dot-matrix title, a red **Open dock** button, and a start-when-charging card. There is no notifications card.
 - [ ] **Open dock** shows the dock while the phone is not charging.
 - [ ] **Open dock** shows the dock full screen and the screen stays on.
 - [ ] The battery tile shows the real percentage and says **Charging** when plugged in.
@@ -35,20 +35,16 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] The **Turn down visual effects** switch is in Settings. With it off, the clock colon blinks and holding the battery tile for two seconds charges the ring up to 100% and flashes once (a single pulse, not a strobe). With it on, the colon is steady and holding does nothing.
 
 ## Tiles
-- [ ] The clock takes about 60% of the screen and the tiles 40%. Page 1 has Battery and Notifications, page 2 Next alarm and Battery details, page 3 This week. Swipe between them. Nothing is cut off in portrait or landscape, and the % sits in the middle of the battery ring.
+- [ ] The clock takes about 60% of the screen and the tiles 40%. Page 1 has Battery and Next alarm, page 2 Battery details, page 3 This week. Swipe between them. Nothing is cut off in portrait or landscape, and the % sits in the middle of the battery ring.
 - [ ] **Next alarm** shows your real next alarm and counts down. Set, change and delete an alarm in the Clock app and the tile follows. With no alarm it says "No alarm set".
 - [ ] **Battery details** shows a believable temperature and voltage that change as the phone charges. °C/°F in Settings changes it.
 - [ ] At your charge limit the Battery tile says **Paused**.
 
-## Notifications
-- [ ] The notifications card shows **Off** at first. **Notification access** opens the system page where Charge Dock can be switched on.
-- [ ] After switching it on and coming back, the card shows **On**.
-- [ ] The dock's Notifications tile shows a total and the top apps with counts, and only app names (no message text).
-- [ ] The counts go up when a notification arrives and down when you clear it. Music and downloads are not counted.
-- [ ] With access off, the tile says to turn on notification access.
+## No notifications
+- [ ] The app asks for no notification access, and there is no "restricted setting" warning to get past.
+- [ ] Play Protect: tell me whether it still flags the app now that it only uses the internet permission.
 
 ## Overnight
 - [ ] After a full night of charging the phone is not hot and the dock still shows the right time.
 - [ ] Nothing flickers, and the layout drifts slightly but never looks broken.
 - [ ] While charging, the battery tile uses the phone's own wording: **Charging rapidly** on a fast charger, **Charging slowly** on a weak one (a laptop USB port), plain **Charging** in between. The line under it starts with where the power comes from (Charger, USB or Wireless). Compare with the phone's lock screen; if they disagree, tell me which one is right.
-- [ ] Notification rows still show proper app names (Mail, Messages...). An app with no launcher icon shows a tidied package name instead. After installing, Play Protect may or may not still flag the app; tell me what it says.

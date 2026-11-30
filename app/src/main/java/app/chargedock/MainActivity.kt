@@ -8,7 +8,6 @@ import android.provider.Settings
 import android.view.View
 import android.webkit.WebView
 import android.widget.Toast
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -17,7 +16,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 /** The app's front page: a styled web page (setup.html) with buttons for opening the dock and the system settings. */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private var pageLoaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,13 +24,12 @@ class MainActivity : Activity() {
         val host = SetupHost(
             onOpenDock = { startActivity(Intent(this, DockActivity::class.java)) },
             onOpenScreenSaverSettings = ::openDreamSettings,
-            onOpenNotificationAccess = ::openNotificationAccess,
             onTheme = ::applyBars,
         )
         webView = DockWebViewFactory.createSetup(
             this,
             host,
-            onPageLoaded = { pageLoaded = true; reportAccess() },
+            onPageLoaded = {},
             onRenderGone = { recreate() },
         )
         setContentView(webView)
@@ -43,12 +40,6 @@ class MainActivity : Activity() {
             root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-    }
-
-    // Coming back from the system settings: show whether notification access is now on.
-    override fun onResume() {
-        super.onResume()
-        if (pageLoaded) reportAccess()
     }
 
     override fun onDestroy() {
@@ -68,11 +59,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun reportAccess() {
-        val granted = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
-        webView.evaluateJavascript(NotificationJs.accessScript(granted), null)
-    }
-
     /** Opens the system screen saver page; some phones hide it, so fall back to Display settings. */
     private fun openDreamSettings() {
         try {
@@ -83,14 +69,6 @@ class MainActivity : Activity() {
             } catch (e2: ActivityNotFoundException) {
                 Toast.makeText(this, R.string.setup_missing, Toast.LENGTH_LONG).show()
             }
-        }
-    }
-
-    private fun openNotificationAccess() {
-        try {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.notif_missing, Toast.LENGTH_LONG).show()
         }
     }
 }

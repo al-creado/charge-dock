@@ -105,13 +105,13 @@ test('night mode toggles from the clock tile', async () => {
   await context.close();
 });
 
-test('page one has Battery and Notifications, page two Next alarm and Battery details, page three This week', async () => {
+test('page one has Battery and Next alarm, page two Battery details, page three This week', async () => {
   const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 15) });
   const labels = async () => page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile .label')].map(l => l.textContent.trim().replace(/ · sample$/, '')));
-  assert.deepEqual(await labels(), ['Battery', 'Notifications']);
+  assert.deepEqual(await labels(), ['Battery', 'Next alarm']);
   assert.equal(await page.isVisible('#week'), false);
   await page.click('.dots [data-page="1"]');
-  assert.deepEqual(await labels(), ['Next alarm', 'Battery details']);
+  assert.deepEqual(await labels(), ['Battery details']);
   assert.equal(await page.isVisible('#battBig'), false);
   await page.click('.dots [data-page="2"]');
   assert.deepEqual(await labels(), ['This week']);
@@ -136,7 +136,7 @@ test('dots mark the current page', async () => {
 test('arrow keys and swiping change pages', async () => {
   const { page, context } = await open();
   await page.keyboard.press('ArrowRight');
-  assert.equal(await page.isVisible('#alarmTile'), true);
+  assert.equal(await page.isVisible('#detailsTile'), true);
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.isVisible('#week'), true);
   await page.keyboard.press('ArrowRight');
@@ -147,7 +147,7 @@ test('arrow keys and swiping change pages', async () => {
   const y = box.y + box.height / 2;
   const swipe = async (from, to) => { await page.mouse.move(from, y); await page.mouse.down(); await page.mouse.move(to, y, { steps: 5 }); await page.mouse.up(); };
   await swipe(box.x + box.width - 20, box.x + 20);
-  assert.equal(await page.isVisible('#alarmTile'), true, 'swipe left shows page 2');
+  assert.equal(await page.isVisible('#detailsTile'), true, 'swipe left shows page 2');
   await swipe(box.x + box.width - 20, box.x + 20);
   assert.equal(await page.isVisible('#week'), true, 'swipe left again shows page 3');
   await swipe(box.x + 20, box.x + box.width - 20);
@@ -948,53 +948,21 @@ for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800], [700, 1000
   });
 }
 
-// ---- right side: Battery + Notifications; temperature lives on the clock tile ----
-test('page one holds Battery and Notifications; the alarm and battery details are on page two', async () => {
+// ---- right side: Battery + Next alarm on page one; temperature lives on the clock tile ----
+test('page one holds Battery and Next alarm; the battery details are on page two', async () => {
   const { page, context } = await open();
   const labelsOf = id => page.evaluate(id => [...document.querySelectorAll(`#${id} .tile .label`)].map(l => l.textContent.trim()), id);
-  assert.deepEqual(await labelsOf('page0'), ['Battery', 'Notifications · sample']);
-  assert.deepEqual(await labelsOf('page1'), ['Next alarm · sample', 'Battery details · sample']);
+  assert.deepEqual(await labelsOf('page0'), ['Battery', 'Next alarm · sample']);
+  assert.deepEqual(await labelsOf('page1'), ['Battery details · sample']);
   assert.equal(await page.evaluate(() => !!document.getElementById('dayNum') || document.body.textContent.includes('H 22')), false);
   await context.close();
 });
 
-const notif = page => page.evaluate(() => ({
-  total: document.getElementById('notifTotal').textContent,
-  rows: [...document.querySelectorAll('#notifRows li')].map(li => li.children.length ? [...li.children].map(c => c.textContent).join(' ') : li.textContent.trim()),
-  state: document.getElementById('notifTile').dataset.state,
-  message: document.getElementById('notifMessage').hidden ? '' : document.getElementById('notifMessage').textContent,
-}));
-
-test('notifications show sample counts in a plain browser', async () => {
-  const { page, context } = await open();
-  const n = await notif(page);
-  assert.equal(n.state, 'sample');
-  assert.equal(n.total, '5');
-  assert.deepEqual(n.rows, ['Mail 2', 'Messages 2', 'Calendar 1']);
-  await context.close();
-});
-
-test('setNotifications shows counts per app, never message text', async () => {
+test('there is no Notifications tile and the app has no notification calls to make', async () => {
   const { page, context } = await open({ init: hostStub });
-  await page.evaluate(() => window.setNotifications([{ app: 'Messages', count: 3 }, { app: 'Mail', count: 1 }, { app: 'Maps', count: 1 }, { app: 'Zed', count: 1 }]));
-  const n = await notif(page);
-  assert.equal(n.state, 'ready');
-  assert.equal(n.total, '6');
-  assert.deepEqual(n.rows, ['Messages 3', 'Mail 1', 'Maps 1', '+1 more']);
-  await page.evaluate(() => window.setNotifications([]));
-  assert.equal((await notif(page)).message, 'Nothing new');
-  await context.close();
-});
-
-test('inside the app, the tile asks for notification access until the app reports', async () => {
-  const { page, context } = await open({ init: hostStub });
-  const n = await notif(page);
-  assert.equal(n.state, 'needs-access');
-  assert.match(n.message, /notification access/i);
-  await page.evaluate(() => window.setNotifications([{ app: 'Mail', count: 2 }]));
-  assert.equal((await notif(page)).state, 'ready');
-  await page.evaluate(() => window.setNotificationAccess(false));
-  assert.equal((await notif(page)).state, 'needs-access');
+  assert.equal(await page.locator('#notifTile').count(), 0);
+  assert.doesNotMatch(await page.textContent('body'), /notification/i);
+  assert.deepEqual(await page.evaluate(() => [typeof window.setNotifications, typeof window.setNotificationAccess]), ['undefined', 'undefined']);
   await context.close();
 });
 
@@ -1244,7 +1212,7 @@ const localMs = (y, m, d, h, min) => new Date(y, m - 1, d, h, min).getTime();
 test('the clock takes 60% and the tiles 40%: stacked beside it in landscape, side by side below it in portrait', async () => {
   for (const [w, h] of [[915, 412], [412, 915]]) {
     const { page, context } = await open({ width: w, height: h, time: DAY });
-    for (const n of [0, 1]) {
+    for (const n of [0]) {
       await page.click(`.dots [data-page="${n}"]`);
       const g = await page.evaluate(() => {
         const r = e => e.getBoundingClientRect();
@@ -1346,17 +1314,6 @@ test('in a plain browser Battery details is a labelled sample', async () => {
   await context.close();
 });
 
-test('a very long app name in Notifications is cut short instead of pushing the tile apart', async () => {
-  for (const [w, h] of [[360, 800], [915, 412]]) {
-    const { page, context } = await open({ width: w, height: h, init: hostStub });
-    await page.evaluate(() => window.setNotifications([{ app: 'Google Photos Backup and Sync Helper Service', count: 12 }, { app: 'Mail', count: 3 }]));
-    const r = await page.evaluate(() => { const t = document.getElementById('notifTile'); return { clipped: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
-    assert.equal(r.clipped, false, `not clipped at ${w}x${h}`);
-    assert.ok(r.sw <= r.iw);
-    await context.close();
-  }
-});
-
 // ---- a real finger on a phone: hold anywhere on the battery tile ----
 async function finger(page, context) {
   const cdp = await context.newCDPSession(page);
@@ -1425,7 +1382,6 @@ for (const hour12 of [false, true]) {
     for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
       const { page, context } = await open({ width: w, height: h, time: DAY, init: hostStub, settings: { hour12 } });
       await page.evaluate(ms => window.setNextAlarm(ms), localMs(2026, 11, 18, 10, 55));
-      await page.click('.dots [data-page="1"]');
       const r = await page.evaluate(() => { const t = document.getElementById('alarmTile'), b = document.getElementById('alarmTime').getBoundingClientRect(), c = t.getBoundingClientRect(), pad = parseFloat(getComputedStyle(t).paddingLeft); return { clipped: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1, inside: b.left >= c.left + pad - 1 && b.right <= c.right - pad + 1 }; });
       assert.equal(r.clipped, false, `not clipped at ${w}x${h}`);
       assert.equal(r.inside, true, `time inside the tile's padding at ${w}x${h}`);

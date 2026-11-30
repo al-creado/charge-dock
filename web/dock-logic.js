@@ -136,21 +136,6 @@
       points: [[50, 108], [50, 50]] },                                              // thrown straight up
   ];
 
-  // Counts per app for the Notifications tile. Only app names and counts: never message text.
-  function summarizeNotifications(items, maxRows = 3) {
-    const cap = n => (n > 99 ? '99+' : String(n));
-    const clean = (Array.isArray(items) ? items : [])
-      .filter(i => i && typeof i.app === 'string' && i.app.trim() && Number.isFinite(i.count) && Math.floor(i.count) > 0)
-      .map(i => ({ app: i.app.trim(), count: Math.floor(i.count) }))
-      .sort((a, b) => b.count - a.count || a.app.localeCompare(b.app));
-    const total = clean.reduce((sum, i) => sum + i.count, 0);
-    return {
-      total, totalLabel: cap(total),
-      rows: clean.slice(0, maxRows).map(i => ({ ...i, label: cap(i.count) })),
-      more: Math.max(0, clean.length - maxRows),
-    };
-  }
-
   // ---- weather (Open-Meteo, no account needed) ----
   const IP_LOCATION_URL = 'https://get.geojs.io/v1/ip/geo.json';   // rough location from the internet connection
   const WEATHER_TEXT = [
@@ -278,7 +263,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

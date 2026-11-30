@@ -14,7 +14,6 @@ const host = () => {
   window.SetupHost = {
     openDock() { window.__calls.push('openDock'); },
     openScreenSaverSettings() { window.__calls.push('openScreenSaverSettings'); },
-    openNotificationAccess() { window.__calls.push('openNotificationAccess'); },
   };
 };
 
@@ -44,37 +43,18 @@ test('loads offline with no errors and the dot-matrix title', async () => {
   await context.close();
 });
 
-test('the buttons ask the app to open the dock and the two system settings pages', async () => {
+test('the buttons ask the app to open the dock and the screen saver settings', async () => {
   const { page, context } = await open({ init: host });
   await page.click('#openDock');
   await page.click('#screenSaver');
-  await page.click('#notifAccess');
-  assert.deepEqual(await page.evaluate(() => window.__calls), ['openDock', 'openScreenSaverSettings', 'openNotificationAccess']);
+  assert.deepEqual(await page.evaluate(() => window.__calls), ['openDock', 'openScreenSaverSettings']);
   await context.close();
 });
 
 test('buttons do nothing and raise no error when there is no app around', async () => {
   const { page, context, problems } = await open();
-  await page.click('#openDock'); await page.click('#screenSaver'); await page.click('#notifAccess');
+  await page.click('#openDock'); await page.click('#screenSaver');
   assert.deepEqual(problems, []);
-  await context.close();
-});
-
-test('the notification status follows what the app reports', async () => {
-  const { page, context } = await open({ init: host });
-  const status = () => page.evaluate(() => ({ text: document.getElementById('notifStatus').textContent, state: document.getElementById('notifStatus').dataset.state }));
-  assert.equal((await status()).state, 'unknown');
-  await page.evaluate(() => window.setNotificationAccess(true));
-  assert.deepEqual(await status(), { text: 'On', state: 'on' });
-  await page.evaluate(() => window.setNotificationAccess(false));
-  assert.deepEqual(await status(), { text: 'Off', state: 'off' });
-  await context.close();
-});
-
-test('it says plainly that only app names and counts are shown', async () => {
-  const { page, context } = await open();
-  assert.match(await page.textContent('body'), /app names and counts only/i);
-  assert.match(await page.textContent('body'), /never message text/i);
   await context.close();
 });
 
@@ -83,7 +63,7 @@ for (const [w, h] of [[360, 640], [412, 915], [915, 412], [800, 360]]) {
     const { page, context } = await open({ width: w, height: h });
     const r = await page.evaluate(() => ({
       sw: document.documentElement.scrollWidth, iw: innerWidth,
-      heights: ['openDock', 'screenSaver', 'notifAccess'].map(id => document.getElementById(id).getBoundingClientRect().height),
+      heights: ['openDock', 'screenSaver'].map(id => document.getElementById(id).getBoundingClientRect().height),
     }));
     assert.ok(r.sw <= r.iw, `no sideways overflow (${r.sw} > ${r.iw})`);
     for (const hgt of r.heights) assert.ok(hgt >= 48, `touch target ${hgt}px`);
@@ -98,14 +78,21 @@ test('the Open dock button is visible without scrolling on a small phone', async
   await context.close();
 });
 
-test('cards are evenly spaced', async () => {
+test('the page has no notification card, button or status', async () => {
+  const { page, context } = await open({ init: host });
+  assert.equal(await page.locator('#notifCard, #notifAccess, #notifStatus').count(), 0);
+  assert.doesNotMatch(await page.textContent('body'), /notification/i);
+  assert.equal(await page.evaluate(() => typeof window.setNotificationAccess), 'undefined');
+  await context.close();
+});
+
+test('the Open dock button and the setup card are spaced like the rest of the page', async () => {
   const { page, context } = await open({ width: 412, height: 915 });
-  const gaps = await page.evaluate(() => {
-    const r = sel => document.querySelector(sel).getBoundingClientRect();
-    const a = r('#openDock'), b = r('#startCard'), c = r('#notifCard');
-    return [b.top - a.bottom, c.top - b.bottom];
+  const r = await page.evaluate(() => {
+    const q = sel => document.querySelector(sel).getBoundingClientRect();
+    return { gap: q('#startCard').top - q('#openDock').bottom, wrap: parseFloat(getComputedStyle(document.querySelector('.wrap')).rowGap) };
   });
-  assert.ok(Math.abs(gaps[0] - gaps[1]) <= 1, `gaps differ: ${gaps}`);
+  assert.ok(Math.abs(r.gap - r.wrap) <= 1, `gap ${r.gap} vs page gap ${r.wrap}`);
   await context.close();
 });
 

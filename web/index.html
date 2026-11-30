@@ -90,14 +90,6 @@
   .alarm .ampm, .alarm .big { white-space: nowrap; }
   .tiles .tile .alarm .big { font-size: clamp(22px, min(34cqh, 34cqw), 130px); }
   .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 40cqw), 140px); }
-  #notifRows li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .notif { display: flex; align-items: center; gap: calc(var(--gap) * 1.5); min-width: 0; }
-  .notif-side { flex: 1; min-width: 0; }
-  #notifRows { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: .45em; font-size: clamp(12px, min(8cqh, 4cqw), 20px); color: var(--fg); }
-  #notifRows li { display: flex; justify-content: space-between; gap: 1em; min-width: 0; }
-  #notifRows li b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); }
-  #notifRows li.more { color: var(--muted); justify-content: flex-start; }
-  #notifTile .sub { font-size: clamp(12px, min(8cqh, 4cqw), 20px); }
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--gap) * .5); text-align: center; }
   .week div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: 12% 0; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: clamp(11px, 4cqw, 20px); letter-spacing: 0; }
   .week b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); font-size: clamp(18px, min(7.4cqw, 22cqh), 80px); line-height: 1; letter-spacing: 0; transform: translateX(.047em); color: var(--fg); opacity: .45; }
@@ -128,12 +120,7 @@
     .alarm, .details { text-align: center; }
     .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 52cqw), 150px); }
   }
-  /* Notifications stack their number over the rows only when the tile is tall enough; a short tile keeps them side by side. */
-  @container (max-aspect-ratio: 8/5) and (min-height: 185px) {
-    .notif { flex-direction: column; align-items: stretch; text-align: center; gap: 3cqmin; }
-    #notifRows li { justify-content: center; gap: 1.2em; }
-  }
-  /* Battery and Notifications stack their contents once their tile is no wider than 8:5, which the narrow landscape column is. */
+  /* Battery stacks its contents once their tile is no wider than 8:5, which the narrow landscape column is. */
   @container (max-aspect-ratio: 8/5) {
     .batt { flex-direction: column; text-align: center; gap: 3cqmin; }
     .ring { --ring: clamp(44px, min(60cqw, 40cqh), 240px); }
@@ -220,19 +207,6 @@
             <div><div class="big" id="battBig">Charging</div><div class="sub" id="battSub">Level unknown</div></div>
           </div>
         </div>
-        <div class="tile" id="notifTile" data-state="sample">
-          <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span id="notifLabel">Notifications · sample</span></div>
-          <div class="notif">
-            <div class="big" id="notifTotal">0</div>
-            <div class="notif-side">
-              <ul id="notifRows"></ul>
-              <div class="sub" id="notifMessage" hidden></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="page" id="page1" hidden>
         <div class="tile" id="alarmTile" data-state="sample">
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M4 5l3-2M20 5l-3-2"/></svg><span id="alarmLabel">Next alarm \u00b7 sample</span></div>
           <div class="alarm">
@@ -240,6 +214,9 @@
             <div class="sub" id="alarmWhen">&nbsp;</div>
           </div>
         </div>
+      </section>
+
+      <section class="page single" id="page1" hidden>
         <div class="tile" id="detailsTile" data-state="sample">
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg><span id="detailsLabel">Battery details \u00b7 sample</span></div>
           <div class="details">
@@ -602,39 +579,6 @@
   }
   window.setBatteryDetails = (t, mv, h) => { detailsState = 'ready'; details = [t, mv, h]; renderDetails(); };
   renderAlarm(); renderDetails();
-
-  // ---- notifications: the Android app calls setNotifications([{app, count}, ...]) and setNotificationAccess(bool) ----
-  const SAMPLE_NOTIFICATIONS = [{ app: 'Messages', count: 2 }, { app: 'Mail', count: 2 }, { app: 'Calendar', count: 1 }];
-  let notifState = window.DockHost ? 'needs-access' : 'sample';     // in a plain browser: sample data
-  let notifItems = notifState === 'sample' ? SAMPLE_NOTIFICATIONS : [];
-  function renderNotifications() {
-    $('notifTile').dataset.state = notifState;
-    $('notifLabel').textContent = notifState === 'sample' ? 'Notifications \u00b7 sample' : 'Notifications';
-    const rowsEl = $('notifRows'), msg = $('notifMessage');
-    rowsEl.textContent = '';
-    if (notifState === 'needs-access') {
-      $('notifTotal').textContent = '\u2013';
-      msg.textContent = 'Turn on notification access in the Charge Dock app';
-      msg.hidden = false;
-      return;
-    }
-    const s = DockLogic.summarizeNotifications(notifItems);
-    $('notifTotal').textContent = s.totalLabel;
-    s.rows.forEach(r => {
-      const li = document.createElement('li'), name = document.createElement('span'), count = document.createElement('b');
-      name.textContent = r.app; count.textContent = r.label;      // textContent: app names are never treated as HTML
-      li.append(name, count); rowsEl.append(li);
-    });
-    if (s.more > 0) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '+' + s.more + ' more'; rowsEl.append(li); }
-    msg.textContent = 'Nothing new';
-    msg.hidden = s.total > 0;
-  }
-  window.setNotifications = items => { notifState = 'ready'; notifItems = Array.isArray(items) ? items : []; renderNotifications(); };
-  window.setNotificationAccess = granted => {
-    if (!granted) { notifState = 'needs-access'; notifItems = []; } else if (notifState === 'needs-access') { notifState = 'ready'; }
-    renderNotifications();
-  };
-  renderNotifications();
 
   // ---- hidden: hold the battery tile for two seconds ----
   // The ring charges up to 100%, then one of the agents with a flash ability flashes the screen white, once, and everything returns.
