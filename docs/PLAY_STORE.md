@@ -38,7 +38,14 @@ keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keys
 It asks for a password and some details. **Keep `upload.keystore` and its passwords somewhere safe** (a password manager).
 If you lose it, Google can reset an upload key, but it takes a support request.
 
-Make it pasteable:
+Make it pasteable. On Windows, in PowerShell, this puts the text straight onto the clipboard so nothing is lost in an
+editor (then paste it into the GitHub secret):
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.keystore")) | Set-Clipboard
+```
+
+On Linux or macOS:
 
 ```bash
 base64 -w0 upload.keystore > upload.keystore.base64

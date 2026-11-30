@@ -69,8 +69,21 @@ jobs:
         if: env.HAS_KEYSTORE == 'true'
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
         run: |
-          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          # Keep only base64 characters, so a stray space, line break or carriage return from copying and pasting is harmless.
+          clean=$(printf '%s' "$UPLOAD_KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=')
+          echo "The secret has ${#UPLOAD_KEYSTORE_BASE64} characters; ${#clean} of them are base64 (a keystore is usually 2000 to 6000)."
+          if [ $(( ${#clean} % 4 )) -ne 0 ]; then
+            echo "::error::UPLOAD_KEYSTORE_BASE64 is not valid base64 (its length is not a multiple of 4). Paste the whole contents of upload.keystore.base64 again."
+            exit 1
+          fi
+          printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$UPLOAD_KEYSTORE_PASSWORD" > /dev/null 2> keytool-error.txt; then
+            echo "::error::The keystore decoded, but it would not open. Either UPLOAD_KEYSTORE_PASSWORD is wrong or UPLOAD_KEYSTORE_BASE64 holds something other than upload.keystore."
+            cat keytool-error.txt
+            exit 1
+          fi
           echo "UPLOAD_KEYSTORE_FILE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
       - name: Release bundle (.aab)
         env:
