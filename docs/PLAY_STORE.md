@@ -72,8 +72,10 @@ track needs none of this and works within minutes for up to 100 testers.
 
 ## Notes
 
-- **Version numbers** come from the workflow run number (`versionCode` = run number, `versionName` = `1.0.<run>`), so each
-  build is higher than the last. Play rejects a repeat.
+- **Version numbers.** The version people see (`versionName`) is **0.0.1**, set in `app/build.gradle.kts` as
+  `appVersionName`; change it by hand for a new release. The hidden build number Play uses to order builds
+  (`versionCode`) must be a whole number that goes up on every upload, so it is the workflow run number. Play rejects a
+  repeat, and it cannot be a "0.0.1" style value.
 - **Debug and release use different keys.** The debug APK keeps using the committed debug key. The Play build uses the
   upload key, so a Play install and a sideloaded debug APK cannot update each other: uninstall one before installing the
   other (your settings do not carry across).

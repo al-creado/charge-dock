@@ -6,6 +6,7 @@ plugins {
 // CI sets these for the Play Store build. Without them (a normal local or debug build) nothing changes.
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1   // goes up on every build, which Play requires
 val uploadKeystore: String? = System.getenv("UPLOAD_KEYSTORE_FILE")
+val appVersionName = "0.0.1"   // the version people see; change it by hand for a new release
 
 android {
     namespace = "app.chargedock"
@@ -15,8 +16,8 @@ android {
         applicationId = "app.chargedock"
         minSdk = 26
         targetSdk = 35
-        versionCode = runNumber
-        versionName = "1.0.$runNumber"
+        versionCode = runNumber   // a whole number Play uses to order builds; it must go up every upload
+        versionName = appVersionName
     }
 
     // A fixed debug key, so a newer APK installs over an older one and keeps the owner's settings.
