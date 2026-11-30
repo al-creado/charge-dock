@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -405,4 +405,24 @@ test('batteryText: speed and charger are ignored when not charging', () => {
   assert.deepEqual(batteryText(0.8, false, -1, true, 'usb', 'slow'), { pct: '80%', big: 'Paused', sub: 'Holding at 80%' });
   assert.deepEqual(batteryText(1, true, -1, true, 'ac', 'fast'), { pct: '100%', big: 'Full', sub: 'Fully charged' });
   assert.deepEqual(batteryText(0.8, false, -1, false, 'usb', 'slow'), { pct: '80%', big: 'Not charging', sub: 'Plug in to charge' });
+});
+
+test('nightPalette tints every colour with the accent hue and keeps backgrounds very dark', () => {
+  for (const accent of ['#d71921', '#3399ff', '#5be28c', '#ffb25b']) {
+    const p = nightPalette(accent), hue = hexToHsl(accent).h;
+    for (const key of ['bg', 'surface', 'surface2', 'line']) assert.ok(luminance(p[key]) < 0.02, `${accent} ${key} is dark`);
+    for (const key of ['fg', 'muted', 'accent']) {
+      const d = Math.abs(hexToHsl(p[key]).h - hue); assert.ok(Math.min(d, 360 - d) <= 8, `${accent} ${key} keeps the hue (${hexToHsl(p[key]).h} vs ${hue})`);
+    }
+    assert.ok(luminance(p.fg) > luminance(p.muted), 'text is brighter than muted text');
+    assert.ok(luminance(p.bg) < luminance(p.surface) && luminance(p.surface) < luminance(p.surface2), 'surfaces step up in brightness');
+  }
+});
+
+test('nightPalette: the default red gives the old night-mode look, a bad accent falls back to it, white gives grey', () => {
+  const red = nightPalette('#d71921');
+  assert.deepEqual(hexToHsl(red.bg).h >= 350 || hexToHsl(red.bg).h <= 5, true);
+  assert.deepEqual(nightPalette('nope'), red);
+  const white = nightPalette('#f4f3f0');
+  assert.ok(hexToHsl(white.fg).s < 20, `neutral text (${hexToHsl(white.fg).s}% saturated)`);
 });

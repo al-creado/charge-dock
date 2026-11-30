@@ -85,6 +85,15 @@
     return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
   }
 
+  // Night mode: every surface and text colour is the user's accent colour, very dark for the backgrounds and brighter for
+  // the text. A pale or grey accent gives a grey night mode; a strong one gives a strongly tinted one.
+  function nightPalette(accent) {
+    const { h, s } = hexToHsl(typeof accent === 'string' && HEX.test(accent) ? accent : DEFAULT_ACCENT);
+    const k = Math.max(0.15, Math.min(1, s / 80));   // how colourful the accent is
+    const c = (sat, light) => hslToHex(h, Math.min(100, sat * k), light);
+    return { bg: c(60, 1.5), surface: c(56, 5), surface2: c(57, 8.5), line: c(50, 12), fg: c(80, 55), muted: c(60, 30), accent: c(100, 65) };
+  }
+
   // Turns pasted or typed text ('#3399FF', '3399ff', '#39f') into '#rrggbb', or null if it is not a hex colour.
   function parseHexInput(text) {
     if (typeof text !== 'string') return null;
@@ -263,7 +272,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

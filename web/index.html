@@ -182,7 +182,6 @@
 
   #flash { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 50%, #fff 0, #fff 55%, var(--tint, #fff) 135%); box-shadow: inset 0 0 18vmin var(--tint, transparent); opacity: 0; pointer-events: none; }
   #orb { position: fixed; left: 50%; top: 50%; z-index: 99; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, var(--tint, #fff) 72%, transparent 100%); box-shadow: 0 0 24px 8px var(--tint, #fff); transform: translate(-50%, -50%); pointer-events: none; }
-  body.red { --bg: #060102; --surface: #150607; --surface-2: #220a0c; --line: #301012; --fg: #e8352f; --muted: #7e211f; --accent: #ff5a4d; }
   @media (prefers-reduced-motion: reduce) { .colon, .page { animation: none; } .stage, .dock { transition: none; } }
 </style>
 </head>
@@ -369,6 +368,11 @@
     root.dataset.hour12 = String(S.hour12);
     root.style.setProperty('--dim-opacity', String(S.dimLevel / 100));
     document.body.classList.toggle('red', S.red);
+    // Night mode paints everything in the user's accent colour (very dark for backgrounds, bright for text).
+    const night = S.red ? DockLogic.nightPalette(S.accent) : null;
+    const nightVars = { '--bg': 'bg', '--surface': 'surface', '--surface-2': 'surface2', '--line': 'line', '--fg': 'fg', '--muted': 'muted', '--accent': 'accent' };
+    for (const [name, key] of Object.entries(nightVars)) { if (night) document.body.style.setProperty(name, night[key]); else document.body.style.removeProperty(name); }
+    if (night) document.body.style.setProperty('--on-accent', DockLogic.onAccent(night.accent)); else document.body.style.removeProperty('--on-accent');
     const mark = (attr, value) => document.querySelectorAll('[data-' + attr + ']').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset[attr] === String(value))));
     mark('font', S.font); mark('themeopt', S.theme); mark('unit', S.unit);

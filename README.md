@@ -44,7 +44,7 @@ Internet (for the weather line only). Nothing else: no notification access, no l
 ## Using the dock
 
 - Swipe the tiles left and right, or tap the dots, to change page.
-- **Night** (or tap the clock) turns everything red. **Dim** dims or brightens by hand.
+- **Night** (or tap the clock) turns everything the colour you chose as your accent (red by default), dark and easy on the eyes. **Dim** dims or brightens by hand.
 - The gear opens **Settings**: clock font, theme (device default, dark or light; the front page follows it too), accent colour
   (including a custom colour you can paste as a hex code), 12 or 24-hour time, week start,
   and the hours and level for auto-dim.

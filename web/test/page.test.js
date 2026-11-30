@@ -549,9 +549,49 @@ test('a dimmed screen is dark even on the light theme, and returns to light afte
   await context.close();
 });
 
-test('night mode stays dark red on the light theme', async () => {
+test('night mode stays dark, in the accent colour, on the light theme', async () => {
   const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 15), settings: { theme: 'light', red: true } });
-  assert.equal(await bodyBg(page), 'rgb(6, 1, 2)');
+  const [r, g, b] = (await bodyBg(page)).match(/\d+/g).map(Number);
+  assert.ok(r < 15 && g < 5 && b < 8 && r > g, `dark red background (${r}, ${g}, ${b})`);
+  await context.close();
+});
+
+// ---- night mode takes the colour the user chose ----
+const nightColours = page => page.evaluate(() => {
+  const cs = getComputedStyle(document.body), rgb = v => { const el = document.createElement('i'); el.style.color = v; document.body.append(el); const c = getComputedStyle(el).color; el.remove(); return c.match(/\d+/g).map(Number); };
+  return { bg: rgb(cs.getPropertyValue('--bg')), surface: rgb(cs.getPropertyValue('--surface')), fg: rgb(cs.getPropertyValue('--fg')), accent: rgb(cs.getPropertyValue('--accent')), pageBg: cs.backgroundColor.match(/\d+/g).map(Number) };
+});
+
+test('night mode is tinted with the accent colour the user chose', async () => {
+  const { page, context } = await open({ time: DAY, settings: { red: true, accent: '#3399ff' } });
+  const c = await nightColours(page);
+  assert.deepEqual(c.pageBg, c.bg, 'the page background is the night background');
+  assert.ok(c.bg[2] > c.bg[0] && c.bg[2] > c.bg[1] && Math.max(...c.bg) < 15, `dark blue background ${c.bg}`);
+  assert.ok(c.surface[2] > c.surface[0] && Math.max(...c.surface) < 30, `dark blue tiles ${c.surface}`);
+  assert.ok(c.fg[2] > c.fg[0] && c.fg[2] > 120, `blue text ${c.fg}`);
+  assert.ok(c.accent[2] > c.accent[0], `blue accent ${c.accent}`);
+  await context.close();
+});
+
+test('changing the accent while night mode is on recolours it straight away, and turning night off puts the normal colours back', async () => {
+  const { page, context } = await open({ time: DAY, settings: { red: true } });
+  const before = await nightColours(page);
+  assert.ok(before.bg[0] > before.bg[2], 'red to start with');
+  await page.click('#settingsBtn');
+  await page.click('[data-accent="#5be28c"]');
+  const green = await nightColours(page);
+  assert.ok(green.bg[1] > green.bg[0] && green.bg[1] > green.bg[2], `now green ${green.bg}`);
+  await page.click('#settingsClose');
+  await page.click('#redBtn');
+  assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--bg')), '', 'no night colours left behind');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(5, 5, 6)');
+  await context.close();
+});
+
+test('a grey or white accent gives a grey night mode, not a coloured one', async () => {
+  const { page, context } = await open({ time: DAY, settings: { red: true, accent: '#f4f3f0' } });
+  const c = await nightColours(page);
+  assert.ok(Math.max(...c.fg) - Math.min(...c.fg) < 40, `fairly neutral text ${c.fg}`);
   await context.close();
 });
 
