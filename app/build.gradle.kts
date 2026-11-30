@@ -13,7 +13,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.chargedock"
+        applicationId = "com.al.chargedock"   // the name on Google Play; the code stays in the app.chargedock namespace above
         minSdk = 26
         targetSdk = 35
         versionCode = runNumber   // a whole number Play uses to order builds; it must go up every upload

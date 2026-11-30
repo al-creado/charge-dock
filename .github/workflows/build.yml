@@ -99,7 +99,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.chargedock
+          packageName: com.al.chargedock
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           track: internal
           # Use the repository variable PLAY_RELEASE_STATUS=draft until the app has left draft in Play Console.

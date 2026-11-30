@@ -13,7 +13,7 @@ Production stays a button you press in Play Console. Nothing is ever published t
 Create one at https://play.google.com/console (one-time fee, identity check). The identity check can take days.
 
 ### 2. The app in Play Console
-Create the app with the package name **`app.chargedock`** (it can never be changed afterwards). Fill in:
+Create the app with the package name **`com.al.chargedock`** (it can never be changed afterwards). This is the app's `applicationId` in `app/build.gradle.kts`; the source code's own package (`app.chargedock`) is separate and does not have to match. Fill in:
 
 - Name, short description (80 characters) and full description.
 - App icon (512 x 512), a feature graphic (1024 x 500) and at least two phone screenshots.
