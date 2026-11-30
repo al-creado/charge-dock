@@ -17,7 +17,12 @@ Create the app with the package name **`com.al.chargedock`** (it can never be ch
 
 - Name, short description (80 characters) and full description.
 - App icon (512 x 512), a feature graphic (1024 x 500) and at least two phone screenshots.
-- **Privacy policy**, a public web page. The honest short version: the app uses the internet only to fetch the weather
+- **Privacy policy**, a public web page. It is already written: `docs/privacy-policy.html`. To publish it for free, turn on
+  GitHub Pages (repository **Settings > Pages**, deploy from branch `main`, folder `/docs`); it then appears at
+  `https://al-creado.github.io/charge-dock/privacy-policy.html`. (GitHub Pages needs a public repository on a free
+  account.) Paste that address into Play Console. Descriptions, data-safety answers and the images for the listing are in
+  `store/`; `store/listing.md` has the wording. Regenerate the images any time with
+  `NODE_PATH=$(npm root -g) node tools/make-store-assets.js`. The original, more general note: The honest short version: the app uses the internet only to fetch the weather
   (open-meteo.com) and a rough location from the connection (get.geojs.io); it stores its settings on the phone and
   collects, shares and sells nothing. GitHub Pages is a free place to host it.
 - **Data safety** form: no data collected, none shared (the weather requests send no account, ID or personal data).
