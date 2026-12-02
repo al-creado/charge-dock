@@ -95,3 +95,8 @@ track needs none of this and works within minutes for up to 100 testers.
   for Play). The upload key and the service account exist only in GitHub's secrets.
 - **Screen savers on Play:** apps that provide a screen saver (a `DreamService`) are allowed. If review asks about the
   permissions, the only one is internet, for the weather line.
+- **Target Android version.** Play only accepts apps that target a recent Android version, and the requirement moves up
+  roughly once a year (in late 2026 it is Android 16, API level 36, and the upload says so if you are behind). The app's
+  target is `targetSdk` in `app/build.gradle.kts`; raising it also needs a matching Android Gradle Plugin
+  (`build.gradle.kts`) and Gradle (`gradle/wrapper/gradle-wrapper.properties`).
+

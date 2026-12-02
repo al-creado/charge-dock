@@ -10,12 +10,12 @@ val appVersionName = "0.0.1"   // the version people see; change it by hand for 
 
 android {
     namespace = "app.chargedock"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.al.chargedock"   // the name on Google Play; the code stays in the app.chargedock namespace above
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36   // Google Play requires the newest or second newest Android version
         versionCode = runNumber   // a whole number Play uses to order builds; it must go up every upload
         versionName = appVersionName
     }
