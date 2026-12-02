@@ -6,7 +6,7 @@ Copy these into Play Console. Everything here is true of the current app; check 
 Charge Dock
 
 ## Short description (up to 80 characters)
-A calm bedside dock: big clock, battery, next alarm and weather while you charge.
+A calm bedside dock: big clock, battery, next alarm and weather as you charge.
 
 ## Full description (up to 4000 characters)
 Turn your phone into a minimal bedside dock while it charges.
