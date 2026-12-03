@@ -18,6 +18,7 @@
   }
   :root[data-theme="light"] { --bg: #f2f2f4; --surface: #ffffff; --surface-2: #e8e8ec; --line: #d4d4da; --fg: #101012; --muted: #6c6b73; --good: #1f9d55; color-scheme: light; }
   * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
   html { -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--fg); font-family: var(--font); -webkit-user-select: none; user-select: none;
     padding: max(40px, calc(var(--gap) * 2.6), env(safe-area-inset-top, 0px)) var(--side) max(var(--gap), env(safe-area-inset-bottom, 0px)) var(--side); }
@@ -39,6 +40,10 @@
   ol li::before { content: counter(step); font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: 700; color: var(--accent); font-size: 16px; }
   .card p { color: var(--muted); font-size: 13px; line-height: 1.5; }
   .secondary { background: var(--surface-2); border: 1px solid var(--line); }
+  .switch { width: 46px; min-height: 0; height: 28px; padding: 0; border-radius: 99px; background: var(--surface-2); position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+  .switch[aria-checked="true"] { background: var(--line); }
+  .switch[aria-checked="true"]::after { background: var(--accent); transform: translateX(18px); }
   .tip { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-align: center; line-height: 1.5; padding-block: calc(var(--gap) * .25); }
 </style>
 </head>
@@ -59,6 +64,11 @@
       <li>Set When to start to While charging.</li>
     </ol>
     <button class="secondary" id="screenSaver">Screen saver settings</button>
+  </section>
+
+  <section class="card" id="lockCard" hidden>
+    <div class="card-head"><h2>Lock screen</h2><button class="switch" id="keepLock" role="switch" aria-checked="false" aria-label="Keep the dock over the lock screen"></button></div>
+    <p>Keep the dock over the lock screen while it is open. Wake the phone and you see the dock; swipe up to leave it, then unlock as usual. Your phone stays locked.</p>
   </section>
 
   <p class="tip">Swipe up from the bottom to leave the dock.</p>
@@ -90,6 +100,15 @@
   paint();
 
   // The Android app provides window.SetupHost; in a plain browser the buttons simply do nothing.
+  // Keeping the dock over the lock screen is a choice the app itself stores; the card only shows inside the app.
+  const lockHost = () => { const h = window.SetupHost; return h && typeof h.getKeepOnLockScreen === 'function' && typeof h.setKeepOnLockScreen === 'function' ? h : null; };
+  const showLock = on => $('keepLock').setAttribute('aria-checked', String(on));
+  if (lockHost()) { $('lockCard').hidden = false; showLock(!!lockHost().getKeepOnLockScreen()); }
+  $('keepLock').onclick = () => {
+    const h = lockHost(); if (!h) return;
+    const on = $('keepLock').getAttribute('aria-checked') !== 'true';
+    h.setKeepOnLockScreen(on); showLock(on);
+  };
   const call = name => () => { const h = window.SetupHost; if (h && typeof h[name] === 'function') h[name](); };
   $('openDock').onclick = call('openDock');
   $('screenSaver').onclick = call('openScreenSaverSettings');

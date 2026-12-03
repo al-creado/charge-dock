@@ -2,6 +2,7 @@ package app.chargedock
 
 import android.app.Activity
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.WebView
@@ -19,6 +20,7 @@ class DockActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (Prefs.keepOnLockScreen(this)) showOverLockScreen()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = DockWebViewFactory.create(
             this,
@@ -65,6 +67,20 @@ class DockActivity : Activity() {
     override fun onDestroy() {
         webView.destroy()
         super.onDestroy()
+    }
+
+    /**
+     * Shows the dock above the lock screen and wakes the screen for it. Leaving the dock (swipe up or back) then lands on
+     * the lock screen, so the phone is still locked: nothing is unlocked by this.
+     */
+    @Suppress("DEPRECATION")
+    private fun showOverLockScreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
     }
 
     private fun hideSystemBars() {

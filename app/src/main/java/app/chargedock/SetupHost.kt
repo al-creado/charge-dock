@@ -9,6 +9,8 @@ class SetupHost(
     private val onOpenDock: () -> Unit,
     private val onOpenScreenSaverSettings: () -> Unit,
     private val onTheme: (dark: Boolean) -> Unit,
+    private val readKeepOnLockScreen: () -> Boolean,
+    private val writeKeepOnLockScreen: (Boolean) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -17,6 +19,13 @@ class SetupHost(
 
     @JavascriptInterface
     fun openScreenSaverSettings() { main.post(onOpenScreenSaverSettings) }
+
+    /** The "keep the dock over the lock screen" choice: the page reads it on load and writes it when the switch is flipped. */
+    @JavascriptInterface
+    fun getKeepOnLockScreen(): Boolean = readKeepOnLockScreen()
+
+    @JavascriptInterface
+    fun setKeepOnLockScreen(on: Boolean) { writeKeepOnLockScreen(on) }
 
     /** The page says which theme it is showing, so the status and navigation bars can match it. */
     @JavascriptInterface

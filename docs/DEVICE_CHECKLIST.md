@@ -49,3 +49,6 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Nothing flickers, and the layout drifts slightly but never looks broken.
 - [ ] While charging, the battery tile uses the phone's own wording: **Charging rapidly** on a fast charger, **Charging slowly** on a weak one (a laptop USB port), plain **Charging** in between. The line under it starts with where the power comes from (Charger, USB or Wireless). Compare with the phone's lock screen; if they disagree, tell me which one is right.
 - [ ] **Night** (tap the clock) paints the whole dock in your accent colour: pick blue or green in Settings and the night look turns blue or green. With the default red it looks red as before.
+- [ ] The front page has a **Lock screen** switch, off by default. Turn it on, tap **Open dock**, press the power button (screen off), then press it again: you see the dock, not the lock screen. Swipe up: you land on the lock screen and still need your PIN or fingerprint.
+- [ ] With the switch off, the dock does not show over the lock screen (it behaves as before).
+- [ ] Turning the switch on and then closing and reopening the app keeps it on.

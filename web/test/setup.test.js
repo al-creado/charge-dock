@@ -14,6 +14,8 @@ const host = () => {
   window.SetupHost = {
     openDock() { window.__calls.push('openDock'); },
     openScreenSaverSettings() { window.__calls.push('openScreenSaverSettings'); },
+    getKeepOnLockScreen() { return !!window.__keepLock; },
+    setKeepOnLockScreen(on) { window.__keepLock = on; window.__calls.push('keepLock:' + on); },
   };
 };
 
@@ -170,5 +172,66 @@ test('the light front page keeps its text readable', async () => {
   const { page, context } = await open({ colorScheme: 'light' });
   const c = await page.evaluate(() => [getComputedStyle(document.getElementById('title')).color, getComputedStyle(document.querySelector('.card')).backgroundColor]);
   assert.deepEqual(c, ['rgb(16, 16, 18)', 'rgb(255, 255, 255)']);
+  await context.close();
+});
+
+// ---- keep the dock over the lock screen ----
+test('the lock screen card is hidden in a plain browser and shown inside the app', async () => {
+  let o = await open();
+  assert.equal(await o.page.isVisible('#lockCard'), false);
+  await o.context.close();
+  o = await open({ init: host });
+  assert.equal(await o.page.isVisible('#lockCard'), true);
+  assert.equal(await o.page.getAttribute('#keepLock', 'aria-checked'), 'false', 'off by default');
+  await o.context.close();
+});
+
+test('the lock screen switch tells the app and shows the new state', async () => {
+  const { page, context } = await open({ init: host });
+  await page.click('#keepLock');
+  assert.equal(await page.getAttribute('#keepLock', 'aria-checked'), 'true');
+  await page.click('#keepLock');
+  assert.equal(await page.getAttribute('#keepLock', 'aria-checked'), 'false');
+  assert.deepEqual(await page.evaluate(() => window.__calls), ['keepLock:true', 'keepLock:false']);
+  await context.close();
+});
+
+test('the lock screen switch starts in the state the app has saved', async () => {
+  const { page, context } = await open({ init: () => {
+    window.__calls = [];
+    window.SetupHost = { openDock() {}, openScreenSaverSettings() {}, getKeepOnLockScreen() { return true; }, setKeepOnLockScreen(on) { window.__calls.push('keepLock:' + on); } };
+  } });
+  assert.equal(await page.getAttribute('#keepLock', 'aria-checked'), 'true');
+  await context.close();
+});
+
+test('the lock screen card says the phone stays locked', async () => {
+  const { page, context } = await open({ init: host });
+  assert.match(await page.textContent('#lockCard'), /stays locked/i);
+  assert.match(await page.textContent('#lockCard'), /over the lock screen/i);
+  await context.close();
+});
+
+for (const [w, h] of [[360, 640], [412, 915], [915, 412]]) {
+  test(`the lock screen card fits and has a big enough switch at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, init: host });
+    const r = await page.evaluate(() => {
+      const card = document.getElementById('lockCard').getBoundingClientRect(), sw = document.getElementById('keepLock').getBoundingClientRect();
+      return { sw: document.documentElement.scrollWidth, iw: innerWidth, inside: sw.left >= card.left && sw.right <= card.right, w: sw.width, h: sw.height };
+    });
+    assert.ok(r.sw <= r.iw, 'no sideways overflow');
+    assert.equal(r.inside, true, 'the switch is inside the card');
+    assert.ok(r.w >= 44 && r.h >= 26, `switch is ${r.w}x${r.h}`);
+    await context.close();
+  });
+}
+
+test('the cards on the front page keep an even gap', async () => {
+  const { page, context } = await open({ width: 412, height: 915, init: host });
+  const gaps = await page.evaluate(() => {
+    const q = s => document.querySelector(s).getBoundingClientRect();
+    return [q('#startCard').top - q('#openDock').bottom, q('#lockCard').top - q('#startCard').bottom];
+  });
+  assert.ok(Math.abs(gaps[0] - gaps[1]) <= 1, `gaps differ: ${gaps}`);
   await context.close();
 });

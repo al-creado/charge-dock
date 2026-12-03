@@ -34,6 +34,13 @@ Preview keeps the screen on while it is showing.
 
 Internet (for the weather line only). Nothing else: no notification access, no list of your apps, no storage.
 
+## Keeping the dock over the lock screen
+
+Android does not let an app replace the real lock screen, but the dock can sit on top of it. On the app's front page,
+turn on **Lock screen** and then tap **Open dock**. While the dock is open, waking the phone shows the dock instead of
+the lock screen. Swipe up to leave; the phone is still locked and asks for your PIN, fingerprint or face as usual.
+Nothing is unlocked by this. The screen saver already shows over the lock screen while charging.
+
 ## The tiles
 
 - **Battery**: charge level, and whether it is charging (Charging, Charging rapidly or Charging slowly, the phone's own wording, plus whether the power comes from a charger, USB or wireless), **Paused** (plugged in but holding at your charge limit) or full.

@@ -25,6 +25,8 @@ class MainActivity : Activity() {
             onOpenDock = { startActivity(Intent(this, DockActivity::class.java)) },
             onOpenScreenSaverSettings = ::openDreamSettings,
             onTheme = ::applyBars,
+            readKeepOnLockScreen = { Prefs.keepOnLockScreen(this) },
+            writeKeepOnLockScreen = { Prefs.setKeepOnLockScreen(this, it) },
         )
         webView = DockWebViewFactory.createSetup(
             this,
