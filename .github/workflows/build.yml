@@ -49,7 +49,7 @@ jobs:
           name: charge-dock-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-  # A release build for Google Play: a signed .aab, uploaded to the internal testing track. It needs the secrets listed in
+  # A release build for Google Play: a signed .aab, uploaded to the Play track named in the repository variable PLAY_TRACK (internal testing if it is not set). It needs the secrets listed in
   # docs/PLAY_STORE.md. Without them it still builds an unsigned .aab and skips the upload, so it never fails for lack of setup.
   release:
     needs: [web, android]
@@ -107,14 +107,16 @@ jobs:
         with:
           name: charge-dock-release-aab
           path: app/build/outputs/bundle/release/app-release.aab
-      - name: Upload to Google Play (internal testing)
+      - name: Upload to Google Play
         if: env.HAS_KEYSTORE == 'true' && env.HAS_PLAY_ACCOUNT == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.al.chargedock
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
-          track: internal
+          # internal = internal testing, alpha = the first closed testing track, beta = open testing, production = everyone.
+          # A closed track you named yourself in Play Console uses that name.
+          track: ${{ vars.PLAY_TRACK || 'internal' }}
           # Use the repository variable PLAY_RELEASE_STATUS=draft until the app has left draft in Play Console.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
 

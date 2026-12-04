@@ -100,3 +100,26 @@ track needs none of this and works within minutes for up to 100 testers.
   target is `targetSdk` in `app/build.gradle.kts`; raising it also needs a matching Android Gradle Plugin
   (`build.gradle.kts`) and Gradle (`gradle/wrapper/gradle-wrapper.properties`).
 
+## Choosing which track the build goes to
+
+The release job uploads to the track named in the repository **variable** `PLAY_TRACK` (Settings > Secrets and variables >
+Actions > **Variables**). If it is not set the build goes to **internal** testing.
+
+| `PLAY_TRACK` | Where it goes |
+| --- | --- |
+| `internal` (or not set) | Internal testing |
+| `alpha` | The first **Closed testing** track Play Console creates (called "Alpha" in the API) |
+| `beta` | Open testing |
+| the name of a closed track you created | That closed track (use the exact track name shown in Play Console) |
+| `production` | Everyone. Leave this for a deliberate decision. |
+
+For closed testing set `PLAY_TRACK` to `alpha` (or your own closed track's name). Testers on that track get each new
+build as an update through Play, a few minutes to hours after it uploads.
+
+What must exist first:
+- the secrets in step 5 above, **including `PLAY_SERVICE_ACCOUNT_JSON`**. Without it the upload step is skipped;
+- the first release of the app done by hand in Play Console, because Play refuses uploads of a finished release to an
+  app that is still a draft. Until then set the variable `PLAY_RELEASE_STATUS` to `draft` (the build then appears as a
+  draft you publish in the console);
+- the service account given permission for that track in Play Console (Users and permissions).
+
