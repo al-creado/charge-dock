@@ -52,3 +52,5 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] The front page has a **Lock screen** switch, off by default. Turn it on, tap **Open dock**, press the power button (screen off), then press it again: you see the dock, not the lock screen. Swipe up: you land on the lock screen and still need your PIN or fingerprint.
 - [ ] With the switch off, the dock does not show over the lock screen (it behaves as before).
 - [ ] Turning the switch on and then closing and reopening the app keeps it on.
+- [ ] Unplugged, the Battery tile shows only the percentage in its ring (no "Not charging" or "Plug in" words). Plug in and the words come back.
+- [ ] With **Settings** open, the back button or back gesture closes Settings and shows the dock page. A second back, from the dock page, leaves the dock. This works in **Open dock** and in the screen saver.

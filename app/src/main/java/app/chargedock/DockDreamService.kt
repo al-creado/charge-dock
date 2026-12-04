@@ -58,11 +58,14 @@ class DockDreamService : DreamService() {
     }
 
     // Used from Android 13 on, where back arrives as a callback instead of a key press.
-    private val backCallback = OnBackInvokedCallback { finish() }
+    private val backCallback = OnBackInvokedCallback { goBack() }
+
+    // Back closes the page's Settings first, then leaves the dock.
+    private fun goBack() { webView?.let { DockWebViewFactory.handleBack(it) { finish() } } ?: finish() }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) finish()
+            if (event.action == KeyEvent.ACTION_UP) goBack()
             return true
         }
         return super.dispatchKeyEvent(event)

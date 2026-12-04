@@ -43,7 +43,7 @@
       if (known && level >= 1) return { pct, big: 'Full', sub: 'Fully charged' };
       return { pct, big: 'Paused', sub: known ? 'Holding at ' + pct : 'Charging is paused' };
     }
-    if (!charging) return { pct, big: 'Not charging', sub: 'Plug in to charge' };
+    if (!charging) return { pct, big: '', sub: '' };   // on battery: just the percentage, no words
     const big = speed === 'fast' ? 'Charging rapidly' : speed === 'slow' ? 'Charging slowly' : 'Charging';
     const via = SOURCES[source] ? SOURCES[source] + ' \u00b7 ' : '';   // e.g. "USB · "
     if (!known) return { pct, big, sub: via + 'Level unknown' };

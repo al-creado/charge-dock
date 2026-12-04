@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.window.OnBackInvokedDispatcher
 import android.webkit.WebView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -32,6 +33,11 @@ class DockActivity : Activity() {
         alarm = AlarmFeed(this, webView)
         setContentView(webView)
         hideSystemBars()
+        // Back closes Settings first, then leaves the dock. From Android 13 back arrives as a callback; before that (or if
+        // the phone still sends the old key press) onBackPressed below handles it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
+        }
         // A swipe up from the bottom edge only brings the hidden navigation bar back (the phone then wants a second swipe
         // to go home). Treat that first swipe as "close": the bar showing again after being hidden means leave the dock.
         var navigationBarWasHidden = false
@@ -41,6 +47,11 @@ class DockActivity : Activity() {
             ViewCompat.onApplyWindowInsets(view, insets)
         }
     }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() = goBack()
+
+    private fun goBack() = DockWebViewFactory.handleBack(webView) { finish() }
 
     override fun onStart() {
         super.onStart()

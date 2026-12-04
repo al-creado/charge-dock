@@ -1236,7 +1236,7 @@ test('the dock says Paused when the phone is plugged in but holding at its charg
   await page.evaluate(() => window.setBattery(0.8, true, 1800, true));
   assert.equal((await read()).big, 'Charging', 'and back to Charging when charging resumes');
   await page.evaluate(() => window.setBattery(0.8, false, -1, false));
-  assert.equal((await read()).big, 'Not charging', 'unplugged is not paused');
+  assert.deepEqual(await read(), { pct: '80%', big: '', sub: '' }, 'unplugged is not paused, and shows only the percentage');
   await context.close();
 });
 
@@ -1550,3 +1550,71 @@ for (const [w, h] of [[915, 412], [800, 360]]) {
     await context.close();
   });
 }
+
+// ---- unplugged: just the percentage ----
+test('unplugged, the battery tile shows only the percentage, centred and a little bigger', async () => {
+  for (const [w, h] of [[915, 412], [412, 915], [800, 360], [360, 800]]) {
+    const { page, context } = await open({ width: w, height: h, time: DAY });
+    await page.evaluate(() => window.setBattery(0.63, false, -1, false));
+    await page.evaluate(() => document.fonts.ready);
+    await settled(page);
+    const r = await page.evaluate(() => {
+      const tile = document.getElementById('battTile').getBoundingClientRect(), ring = document.querySelector('.ring').getBoundingClientRect();
+      const vis = id => { const e = document.getElementById(id); return e.offsetParent !== null && e.getBoundingClientRect().width > 0; };
+      return { pct: document.getElementById('pct').textContent, words: vis('battBig') || vis('battSub'), cx: ring.left + ring.width / 2 - (tile.left + tile.width / 2), ringW: ring.width, tileW: tile.width, text: document.getElementById('battTile').textContent.replace(/\s+/g, ' ') };
+    });
+    assert.equal(r.pct, '63%');
+    assert.equal(r.words, false, `no words under the ring at ${w}x${h}`);
+    assert.doesNotMatch(r.text, /charging|plug/i, 'no charging text anywhere in the tile');
+    assert.ok(Math.abs(r.cx) <= 1.5, `ring centred in the tile (off by ${r.cx.toFixed(1)}px) at ${w}x${h}`);
+    assert.ok(r.ringW >= 64, `ring is ${r.ringW}px`);
+    await context.close();
+  }
+});
+
+test('plugging in brings the words back, and unplugging takes them away again', async () => {
+  const { page, context } = await open({ time: DAY });
+  const words = () => page.evaluate(() => ({ big: document.getElementById('battBig').textContent, shown: document.getElementById('battBig').offsetParent !== null }));
+  await page.evaluate(() => window.setBattery(0.63, true, 1800, true));
+  assert.deepEqual(await words(), { big: 'Charging', shown: true });
+  await page.evaluate(() => window.setBattery(0.63, false, -1, false));
+  assert.equal((await words()).shown, false);
+  await page.evaluate(() => window.setBattery(0.63, false, -1, true));   // plugged in, holding at the limit
+  assert.deepEqual(await words(), { big: 'Paused', shown: true }, 'Paused still has its words');
+  await context.close();
+});
+
+test('the hidden charge-up effect still shows its words when unplugged, then goes back to just the percentage', async () => {
+  const { page, context } = await open({ time: DAY, init: randomZero });
+  await page.evaluate(() => window.setBattery(0.63, false, -1, false));
+  await press(page, '#battTile'); await page.clock.runFor(HOLD + CHARGE + 100);
+  assert.equal(await page.textContent('#battBig'), 'Fully flashed');
+  assert.equal(await page.isVisible('#battBig'), true, 'the heading is visible during the effect');
+  for (let i = 0; i < 8 && (await agent(page)) !== ''; i++) await page.clock.runFor(500);
+  await page.mouse.up();
+  assert.equal(await pct(page), '63%');
+  assert.equal(await page.isVisible('#battBig'), false, 'back to just the percentage');
+  await context.close();
+});
+
+// ---- back closes Settings before it leaves the dock ----
+test('the back button closes Settings first, and only then asks to leave', async () => {
+  const { page, context } = await open({ time: DAY, init: hostStub });
+  assert.equal(await page.evaluate(() => typeof window.handleBack), 'function');
+  assert.equal(await page.evaluate(() => window.handleBack()), false, 'with Settings closed, back is not handled (the app leaves)');
+  await page.click('#settingsBtn');
+  assert.equal(await page.isVisible('#settings'), true);
+  assert.equal(await page.evaluate(() => window.handleBack()), true, 'with Settings open, back is handled');
+  assert.equal(await page.isVisible('#settings'), false, 'and Settings is closed');
+  assert.equal(await page.evaluate(() => window.handleBack()), false, 'a second back is not handled, so the app leaves');
+  assert.equal(await exits(page), 0, 'the page itself never exits on back');
+  await context.close();
+});
+
+test('Escape still closes Settings', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#settings'), false);
+  await context.close();
+});

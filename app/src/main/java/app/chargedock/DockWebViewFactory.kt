@@ -17,6 +17,16 @@ object DockWebViewFactory {
     const val DOCK_URL = ORIGIN + "index.html"
     const val SETUP_URL = ORIGIN + "setup.html"
 
+    /**
+     * The back button or back gesture. If the page has its Settings screen open it closes that and stays; otherwise
+     * (or if the page does not answer) [leave] runs.
+     */
+    fun handleBack(webView: WebView, leave: () -> Unit) {
+        webView.evaluateJavascript("(typeof window.handleBack === 'function') && window.handleBack()") { result ->
+            if (result != "true") leave()
+        }
+    }
+
     /** Tells the dock page whether the phone is in dark mode (for the Device theme setting). */
     fun reportTheme(webView: WebView, uiMode: Int) {
         webView.evaluateJavascript(ThemeJs.script(ThemeJs.isNight(uiMode)), null)

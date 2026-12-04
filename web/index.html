@@ -86,6 +86,10 @@
   .ring .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .8s; }
   .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--dot); font-weight: var(--dot-weight); font-variation-settings: "ROND" 100; font-size: calc(var(--ring) * .24); transform: translateX(.06em); }   /* the dot font leaves a little more room after the % than before the first digit */
   .batt { display: flex; align-items: center; gap: 4cqmin; min-width: 0; }
+  /* Unplugged: only the percentage in its ring, in the middle of the tile and a little bigger. */
+  #battTile[data-bare="true"] #battText { display: none; }
+  #battTile[data-bare="true"] .batt { justify-content: center; }
+  #battTile[data-bare="true"] .ring { --ring: clamp(64px, min(62cqw, 70cqh), 240px); }
 
   .alarm .ampm, .alarm .big { white-space: nowrap; }
   .tiles .tile .alarm .big { font-size: clamp(22px, min(34cqh, 34cqw), 130px); }
@@ -203,7 +207,7 @@
               <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle class="fill" id="ringFill" cx="50" cy="50" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/></svg>
               <b id="pct">--%</b>
             </div>
-            <div><div class="big" id="battBig">Charging</div><div class="sub" id="battSub">Level unknown</div></div>
+            <div id="battText"><div class="big" id="battBig">Charging</div><div class="sub" id="battSub">Level unknown</div></div>
           </div>
         </div>
         <div class="tile" id="alarmTile" data-state="sample">
@@ -403,6 +407,8 @@
   const settings = $('settings');
   const openSettings = () => { settings.hidden = false; $('settingsClose').focus(); };
   const closeSettings = () => { settings.hidden = true; $('settingsBtn').focus(); };
+  // The app calls this for the back button and the back gesture: Settings closes first; only then does back leave the dock.
+  window.handleBack = () => { if (settings.hidden) return false; closeSettings(); return true; };
   $('settingsBtn').onclick = openSettings;
   $('settingsClose').onclick = closeSettings;
   const actions = {
@@ -502,6 +508,7 @@
     $('pct').textContent = t.pct;
     $('battBig').textContent = t.big;
     $('battSub').textContent = t.sub;
+    $('battTile').dataset.bare = String(!t.big && !t.sub);
     $('ringFill').style.strokeDashoffset = String(known ? 251.3 * (1 - Math.min(level, 1)) : 251.3);
   }
   // source is 'ac', 'usb', 'wireless', 'dock' or ''; speed is 'fast', 'normal', 'slow' or '' (the phone doesn't say)
@@ -607,6 +614,7 @@
       $('pct').textContent = '100%';
       $('battBig').textContent = 'Fully flashed';
       $('battSub').hidden = true;
+      $('battTile').dataset.bare = 'false';   // the effect shows its words even when unplugged
       reduce ? setTimeout(endEgg, 1500) : flashPhase(f);
     }, 50);
   }

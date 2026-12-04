@@ -61,7 +61,7 @@ test('batteryText charging with unknown time to full', () => {
 
 test('batteryText on battery', () => {
   assert.deepEqual(batteryText(0.5, false, -1),
-    { pct: '50%', big: 'Not charging', sub: 'Plug in to charge' });
+    { pct: '50%', big: '', sub: '' });
 });
 
 test('weekStrip can start on Sunday', () => {
@@ -334,9 +334,10 @@ test('batteryText: plugged in but not charging (a charge limit) reads Paused', (
   assert.deepEqual(batteryText(1, false, -1, true), { pct: '100%', big: 'Full', sub: 'Fully charged' }, 'full is still full');
 });
 
-test('batteryText: unplugged is still Not charging, and the old three-argument call is unchanged', () => {
-  assert.deepEqual(batteryText(0.8, false, -1, false), { pct: '80%', big: 'Not charging', sub: 'Plug in to charge' });
-  assert.deepEqual(batteryText(0.8, false, -1), { pct: '80%', big: 'Not charging', sub: 'Plug in to charge' });
+test('batteryText: unplugged shows only the percentage, and the old three-argument call is the same', () => {
+  assert.deepEqual(batteryText(0.8, false, -1, false), { pct: '80%', big: '', sub: '' });
+  assert.deepEqual(batteryText(0.8, false, -1), { pct: '80%', big: '', sub: '' });
+  assert.deepEqual(batteryText(-1, false, -1, false), { pct: '--%', big: '', sub: '' }, 'even with no reading');
   assert.deepEqual(batteryText(0.8, true, 1800, true), { pct: '80%', big: 'Charging', sub: 'Full in about 30 min' });
 });
 
@@ -404,7 +405,7 @@ test('batteryText: without a charger or speed it reads exactly as before', () =>
 test('batteryText: speed and charger are ignored when not charging', () => {
   assert.deepEqual(batteryText(0.8, false, -1, true, 'usb', 'slow'), { pct: '80%', big: 'Paused', sub: 'Holding at 80%' });
   assert.deepEqual(batteryText(1, true, -1, true, 'ac', 'fast'), { pct: '100%', big: 'Full', sub: 'Fully charged' });
-  assert.deepEqual(batteryText(0.8, false, -1, false, 'usb', 'slow'), { pct: '80%', big: 'Not charging', sub: 'Plug in to charge' });
+  assert.deepEqual(batteryText(0.8, false, -1, false, 'usb', 'slow'), { pct: '80%', big: '', sub: '' });
 });
 
 test('nightPalette tints every colour with the accent hue and keeps backgrounds very dark', () => {
