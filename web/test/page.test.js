@@ -107,7 +107,7 @@ test('night mode toggles from the clock tile', async () => {
 
 test('page one has Battery and Next alarm, page two Battery details, page three This week', async () => {
   const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 15) });
-  const labels = async () => page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile .label')].map(l => l.textContent.trim().replace(/ · sample$/, '')));
+  const labels = async () => page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile:not([hidden]) .label')].map(l => l.textContent.trim().replace(/ · sample$/, '')));
   assert.deepEqual(await labels(), ['Battery', 'Next alarm']);
   assert.equal(await page.isVisible('#week'), false);
   await page.click('.dots [data-page="1"]');
@@ -376,7 +376,7 @@ test('the colour picker fits on small landscape screens', async () => {
 });
 
 // How much of its tile each right-hand tile's content uses, and whether anything is clipped.
-const measureTiles = page => page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile')].map(tile => {
+const measureTiles = page => page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile:not([hidden])')].map(tile => {
   const t = tile.getBoundingClientRect();
   const label = tile.querySelector('.label').getBoundingClientRect();
   const content = tile.lastElementChild.getBoundingClientRect();
@@ -850,7 +850,7 @@ const settled = page => page.evaluate(() => Promise.all(document.getAnimations()
 const spacing = async page => { await settled(page); return page.evaluate(() => {
   const r = el => el.getBoundingClientRect();
   const q = s => document.querySelector(s);
-  const clock = r(q('.tile.clock')), tiles = [...document.querySelectorAll('.tiles .page:not([hidden]) .tile')].map(r);
+  const clock = r(q('.tile.clock')), tiles = [...document.querySelectorAll('.tiles .page:not([hidden]) .tile:not([hidden])')].map(r);
   const bottom = r(q('.bottom')), W = innerWidth, H = innerHeight;
   const rightmost = Math.max(...tiles.map(t => t.right)), lowest = Math.max(clock.bottom, ...tiles.map(t => t.bottom));
   const out = { left: clock.left, right: W - rightmost, top: Math.min(clock.top, ...tiles.map(t => t.top)), bottomBar: H - bottom.bottom, aboveBar: bottom.top - lowest, tilesBottom: H - lowest };
@@ -887,7 +887,7 @@ for (const [w, h] of [[915, 412], [412, 915], [800, 360], [360, 800]]) {
 
 test('tile padding is the same on every side', async () => {
   const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 15) });
-  const pads = await page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile')].map(t => {
+  const pads = await page.evaluate(() => [...document.querySelectorAll('.tiles .page:not([hidden]) .tile:not([hidden])')].map(t => {
     const s = getComputedStyle(t); return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat);
   }));
   for (const p of pads) assert.ok(Math.max(...p) - Math.min(...p) < 0.5, JSON.stringify(p));
@@ -991,7 +991,7 @@ for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800], [700, 1000
 // ---- right side: Battery + Next alarm on page one; temperature lives on the clock tile ----
 test('page one holds Battery and Next alarm; the battery details are on page two', async () => {
   const { page, context } = await open();
-  const labelsOf = id => page.evaluate(id => [...document.querySelectorAll(`#${id} .tile .label`)].map(l => l.textContent.trim()), id);
+  const labelsOf = id => page.evaluate(id => [...document.querySelectorAll(`#${id} .tile:not([hidden]) .label`)].map(l => l.textContent.trim()), id);
   assert.deepEqual(await labelsOf('page0'), ['Battery', 'Next alarm · sample']);
   assert.deepEqual(await labelsOf('page1'), ['Battery details · sample']);
   assert.equal(await page.evaluate(() => !!document.getElementById('dayNum') || document.body.textContent.includes('H 22')), false);
@@ -1131,7 +1131,7 @@ test('with internet it shows the temperature for the rough location', async () =
   const { page, context, weatherRequests } = await open({ time: DAY, net: NET });
   await waitForTemp(page, '18° · Mostly clear · Delhi');
   assert.ok(weatherRequests.some(u => u.startsWith('https://get.geojs.io/')), 'asked for a rough location');
-  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&timezone=auto'));
+  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=2&timezone=auto'));
   assert.equal(await page.evaluate(() => !!document.getElementById('temp').closest('.tile.clock')), true, 'on the clock tile');
   await context.close();
 });
@@ -1256,7 +1256,7 @@ test('the clock takes 60% and the tiles 40%: stacked beside it in landscape, sid
       await page.click(`.dots [data-page="${n}"]`);
       const g = await page.evaluate(() => {
         const r = e => e.getBoundingClientRect();
-        const clock = r(document.querySelector('.tile.clock')), tiles = [...document.querySelectorAll('.tiles .page:not([hidden]) .tile')].map(r);
+        const clock = r(document.querySelector('.tile.clock')), tiles = [...document.querySelectorAll('.tiles .page:not([hidden]) .tile:not([hidden])')].map(r);
         return { clock, tiles: tiles.map(t => ({ l: t.left, t: t.top, w: t.width, h: t.height })), cw: clock.width, ch: clock.height, gap: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) };
       });
       assert.equal(g.tiles.length, 2);
@@ -1536,7 +1536,7 @@ for (const [w, h] of [[915, 412], [800, 360]]) {
     await page.evaluate(() => document.fonts.ready);
     await settled(page);
     const m = await page.evaluate(() => {
-      const c = document.querySelector('.tile.clock').getBoundingClientRect(), t = [...document.querySelectorAll('.tiles .page:not([hidden]) .tile')].map(e => e.getBoundingClientRect());
+      const c = document.querySelector('.tile.clock').getBoundingClientRect(), t = [...document.querySelectorAll('.tiles .page:not([hidden]) .tile:not([hidden])')].map(e => e.getBoundingClientRect());
       return { left: c.left, right: innerWidth - Math.max(...t.map(r => r.right)), pillsRight: innerWidth - document.querySelector('.pills').getBoundingClientRect().right };
     });
     assert.ok(Math.abs(m.left - m.right) <= 1, `left margin ${m.left.toFixed(1)}px, right margin ${m.right.toFixed(1)}px`);
@@ -1616,5 +1616,69 @@ test('Escape still closes Settings', async () => {
   await page.click('#settingsBtn');
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#settings'), false);
+  await context.close();
+});
+
+// ---- the Tomorrow tile (page two, beside Battery details) ----
+const NET_TOMORROW = { ...NET, forecast: { current: { temperature_2m: 18.4, weather_code: 1 }, daily: { weather_code: [1, 2], temperature_2m_max: [22, 24.4], temperature_2m_min: [14, 17.4], precipitation_probability_max: [10, 60], sunrise: ['2026-11-17T06:41', '2026-11-18T06:42'], sunset: ['2026-11-17T17:12', '2026-11-18T17:05'] } } };
+const tomorrow = page => page.evaluate(() => ({ shown: !document.getElementById('tomorrowTile').hidden, text: document.getElementById('tomorrowTile').innerText.replace(/\s+/g, ' ').trim(), single: document.getElementById('page1').classList.contains('single') }));
+
+test('with a forecast, page two has a Tomorrow tile beside Battery details', async () => {
+  const { page, context } = await open({ time: DAY, net: NET_TOMORROW });
+  await waitForTemp(page);
+  await page.click('.dots [data-page="1"]');
+  const t = await tomorrow(page);
+  assert.equal(t.shown, true);
+  assert.equal(t.single, false);
+  assert.equal(t.text, 'TOMORROW 24° Low 17° · Partly cloudy Rain 60% Sun 06:42–17:05');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#page1 .tile:not([hidden]) .label')].map(l => l.textContent.trim().replace(/ · sample$/, ''))), ['Battery details', 'Tomorrow']);
+  await context.close();
+});
+
+test('without a forecast (offline, or no daily data) there is no Tomorrow tile and Battery details fills the page', async () => {
+  for (const net of [undefined, NET]) {
+    const { page, context } = await open({ time: DAY, net });
+    if (net) await waitForTemp(page);
+    await page.click('.dots [data-page="1"]');
+    const t = await tomorrow(page);
+    assert.equal(t.shown, false);
+    assert.equal(t.single, true);
+    const r = await page.evaluate(() => { const tile = document.getElementById('detailsTile').getBoundingClientRect(), tiles = document.querySelector('.tiles').getBoundingClientRect(); return { fills: tile.height >= tiles.height - 2 }; });
+    assert.equal(r.fills, true, 'Battery details takes the whole page');
+    await context.close();
+  }
+});
+
+test('Tomorrow follows the temperature unit and the 12 or 24-hour setting', async () => {
+  const { page, context } = await open({ time: DAY, net: NET_TOMORROW, settings: { unit: 'F', hour12: true } });
+  await waitForTemp(page);
+  await page.click('.dots [data-page="1"]');
+  assert.equal((await tomorrow(page)).text, 'TOMORROW 76° Low 63° · Partly cloudy Rain 60% Sun 6:42 AM–5:05 PM');
+  await context.close();
+});
+
+for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+  test(`the Tomorrow tile and Battery details both fit, unclipped, at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY, net: NET_TOMORROW, settings: { hour12: true } });
+    await waitForTemp(page);
+    await page.click('.dots [data-page="1"]');
+    await page.evaluate(() => document.fonts.ready);
+    await settled(page);
+    const r = await page.evaluate(() => ['tomorrowTile', 'detailsTile'].map(id => {
+      const t = document.getElementById(id);
+      const content = t.lastElementChild.getBoundingClientRect(), box = t.getBoundingClientRect();
+      return { id, clipped: t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1, inside: content.bottom <= box.bottom && content.right <= box.right + 1 };
+    }));
+    for (const x of r) { assert.equal(x.clipped, false, `${x.id} is not clipped`); assert.equal(x.inside, true, `${x.id} content is inside`); }
+    await context.close();
+  });
+}
+
+test('the forecast request also asks for tomorrow', async () => {
+  const { page, context, weatherRequests } = await open({ time: DAY, net: NET_TOMORROW });
+  await waitForTemp(page);
+  const req = weatherRequests.find(u => /api\.open-meteo\.com/.test(u));
+  assert.match(req, /daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset/);
+  assert.match(req, /forecast_days=2/);
   await context.close();
 });

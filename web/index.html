@@ -94,6 +94,9 @@
   .alarm .ampm, .alarm .big { white-space: nowrap; }
   .tiles .tile .alarm .big { font-size: clamp(22px, min(34cqh, 34cqw), 130px); }
   .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 40cqw), 140px); }
+  #tomorrowTile .details .big { font-size: clamp(24px, min(26cqh, 36cqw), 110px); }
+  #tomorrowSub2 { white-space: pre-line; }
+  #tomorrowTile .details .sub { font-size: clamp(11px, min(6.5cqh, 7cqw), 18px); line-height: 1.35; }
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--gap) * .5); text-align: center; }
   .week div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: 12% 0; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: clamp(11px, 4cqw, 20px); letter-spacing: 0; }
   .week b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); font-size: clamp(18px, min(7.4cqw, 22cqh), 80px); line-height: 1; letter-spacing: 0; transform: translateX(.047em); color: var(--fg); opacity: .45; }
@@ -225,6 +228,14 @@
           <div class="details">
             <div class="big" id="detailsBig">&ndash;</div>
             <div class="sub" id="detailsSub">&nbsp;</div>
+          </div>
+        </div>
+        <div class="tile" id="tomorrowTile" hidden>
+          <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3.2"/><path d="M8 3v1.3M2.6 9h1.3M3.9 4.9l.9.9M12.1 4.9l-.9.9"/><path d="M8.5 19h8.8a3.3 3.3 0 0 0 .3-6.6 4.8 4.8 0 0 0-9.2 1.2A2.7 2.7 0 0 0 8.5 19z"/></svg>Tomorrow</div>
+          <div class="details">
+            <div class="big" id="tomorrowBig">&ndash;</div>
+            <div class="sub" id="tomorrowSub">&nbsp;</div>
+            <div class="sub" id="tomorrowSub2"></div>
           </div>
         </div>
       </section>
@@ -524,6 +535,11 @@
     const line = DockLogic.weatherLine(weather, S.unit), el = $('temp');
     el.textContent = line;
     el.hidden = !line;
+    // Tomorrow's tile only exists while there is a real forecast for it; without one Battery details fills the page.
+    const t = weather && weather.tomorrow ? DockLogic.tomorrowText(weather.tomorrow, S.unit, S.hour12) : null;
+    $('tomorrowTile').hidden = !t;
+    $('page1').classList.toggle('single', !t);
+    if (t) { $('tomorrowBig').textContent = t.big; $('tomorrowSub').textContent = t.sub; $('tomorrowSub2').textContent = t.sub2; $('tomorrowSub2').hidden = !t.sub2; }
   }
   async function getJson(url) {
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 10000);

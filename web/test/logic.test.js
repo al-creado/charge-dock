@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -308,7 +308,7 @@ test('parseIpLocation reads the rough location and tolerates a missing city', ()
 });
 
 test('the request URLs are built safely', () => {
-  assert.equal(forecastUrl(28.6139, 77.209), 'https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&timezone=auto');
+  assert.equal(forecastUrl(28.6139, 77.209), 'https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=2&timezone=auto');
   assert.equal(geocodeUrl('São Paulo & co'), 'https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo%20%26%20co&count=1&language=en&format=json');
 });
 
@@ -426,4 +426,35 @@ test('nightPalette: the default red gives the old night-mode look, a bad accent 
   assert.deepEqual(nightPalette('nope'), red);
   const white = nightPalette('#f4f3f0');
   assert.ok(hexToHsl(white.fg).s < 20, `neutral text (${hexToHsl(white.fg).s}% saturated)`);
+});
+
+// ---- tomorrow's forecast ----
+const DAILY = { weather_code: [1, 2], temperature_2m_max: [22, 24.4], temperature_2m_min: [14, 17.4], precipitation_probability_max: [10, 60], sunrise: ['2026-12-11T06:41', '2026-12-12T06:42'], sunset: ['2026-12-11T17:12', '2026-12-12T17:05'] };
+test('parseForecast reads tomorrow from the second day of the daily lists', () => {
+  const f = parseForecast({ current: { temperature_2m: 18.4, weather_code: 1 }, daily: DAILY });
+  assert.deepEqual(f, { tempC: 18.4, code: 1, tomorrow: { maxC: 24.4, minC: 17.4, code: 2, rain: 60, sunrise: { h: 6, m: 42 }, sunset: { h: 17, m: 5 } } });
+});
+
+test('parseForecast gives no tomorrow, and keeps the current weather, when the daily lists are missing or wrong', () => {
+  const current = { temperature_2m: 18.4, weather_code: 1 };
+  for (const daily of [undefined, null, {}, { temperature_2m_max: [22], temperature_2m_min: [14], weather_code: [1] }, { ...DAILY, temperature_2m_max: ['x', 'y'] }, { ...DAILY, weather_code: [1, NaN] }]) {
+    assert.deepEqual(parseForecast({ current, daily }), { tempC: 18.4, code: 1 }, JSON.stringify(daily));
+  }
+});
+
+test('parseForecast tolerates a missing rain chance or sun times, and clamps a silly rain chance', () => {
+  const f = parseForecast({ current: { temperature_2m: 1, weather_code: 0 }, daily: { ...DAILY, precipitation_probability_max: [0, 250], sunrise: ['2026-12-11T06:41', 'nonsense'], sunset: undefined } });
+  assert.equal(f.tomorrow.rain, 100);
+  assert.equal(f.tomorrow.sunrise, null);
+  assert.equal(f.tomorrow.sunset, null);
+  assert.equal(parseForecast({ current: { temperature_2m: 1, weather_code: 0 }, daily: { ...DAILY, precipitation_probability_max: [0] } }).tomorrow.rain, null);
+});
+
+test('tomorrowText: the high big, then the low and sky, then rain and daylight, in your units and clock', () => {
+  const t = parseForecast({ current: { temperature_2m: 1, weather_code: 0 }, daily: DAILY }).tomorrow;
+  assert.deepEqual(tomorrowText(t, 'C', false), { big: '24\u00b0', sub: 'Low 17\u00b0 \u00b7 Partly cloudy', sub2: 'Rain 60%\nSun 06:42\u201317:05' });
+  assert.deepEqual(tomorrowText(t, 'F', true), { big: '76\u00b0', sub: 'Low 63\u00b0 \u00b7 Partly cloudy', sub2: 'Rain 60%\nSun 6:42 AM\u20135:05 PM' });
+  assert.deepEqual(tomorrowText({ ...t, rain: null, sunrise: null }, 'C', false), { big: '24\u00b0', sub: 'Low 17\u00b0 \u00b7 Partly cloudy', sub2: '' });
+  assert.equal(tomorrowText(null, 'C', false), null);
+  assert.equal(tomorrowText({ maxC: NaN, minC: 1, code: 0 }, 'C', false), null);
 });

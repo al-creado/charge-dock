@@ -162,12 +162,36 @@
   }
 
   const inRange = (v, max) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
-  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&timezone=auto';
+  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=2&timezone=auto';
   const geocodeUrl = name => 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=en&format=json';
 
+  // Tomorrow is the second day of the daily lists. Anything missing or odd means no tomorrow, never a half-filled one.
+  const clock = s => { const m = /T(\d{2}):(\d{2})/.exec(typeof s === 'string' ? s : ''); return m ? { h: +m[1], m: +m[2] } : null; };
+  function parseTomorrow(daily) {
+    if (!daily) return null;
+    const second = list => (Array.isArray(list) ? list[1] : undefined);
+    const maxC = second(daily.temperature_2m_max), minC = second(daily.temperature_2m_min), code = second(daily.weather_code), rain = second(daily.precipitation_probability_max);
+    if (!Number.isFinite(maxC) || !Number.isFinite(minC) || !Number.isFinite(code)) return null;
+    return { maxC, minC, code, rain: Number.isFinite(rain) ? Math.max(0, Math.min(100, Math.round(rain))) : null, sunrise: clock(second(daily.sunrise)), sunset: clock(second(daily.sunset)) };
+  }
   function parseForecast(json) {
     const c = json && json.current;
-    return c && Number.isFinite(c.temperature_2m) && Number.isFinite(c.weather_code) ? { tempC: c.temperature_2m, code: c.weather_code } : null;
+    if (!(c && Number.isFinite(c.temperature_2m) && Number.isFinite(c.weather_code))) return null;
+    const out = { tempC: c.temperature_2m, code: c.weather_code };
+    const tomorrow = parseTomorrow(json.daily);
+    return tomorrow ? { ...out, tomorrow } : out;
+  }
+
+  // The Tomorrow tile: the high big, then the low and the sky, then the chance of rain and the daylight hours.
+  function tomorrowText(t, unit, hour12) {
+    if (!t || !Number.isFinite(t.maxC) || !Number.isFinite(t.minC)) return null;
+    const at = x => { const f = formatTime(new Date(2000, 0, 1, x.h, x.m), hour12); return f.hh + ':' + f.mm + (f.suffix ? ' ' + f.suffix : ''); };
+    const sun = t.sunrise && t.sunset ? 'Sun ' + at(t.sunrise) + '\u2013' + at(t.sunset) : '';
+    return {
+      big: formatTemperature(t.maxC, unit),
+      sub: ['Low ' + formatTemperature(t.minC, unit), weatherText(t.code)].filter(Boolean).join(' \u00b7 '),
+      sub2: [Number.isFinite(t.rain) ? 'Rain ' + t.rain + '%' : '', sun].filter(Boolean).join('\n'),   // one per line, so a time never splits
+    };
   }
   function parseGeocode(json) {
     const r = json && Array.isArray(json.results) ? json.results[0] : null;
@@ -272,7 +296,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
