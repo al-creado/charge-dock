@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.content.Context
 import android.os.Build
 import android.service.dreams.DreamService
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.OrientationEventListener
 import android.view.WindowManager
@@ -36,6 +37,7 @@ class DockDreamService : DreamService() {
             this,
             onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded() },
             onExit = { finish() },
+            onHaptic = { webView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
             onOpenClock = { if (ClockApp.open(this)) finish() },   // the Clock app takes the screen, so the screen saver ends
             onRenderGone = { finish() },
         )

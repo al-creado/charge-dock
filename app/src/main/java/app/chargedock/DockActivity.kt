@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.window.OnBackInvokedDispatcher
 import android.webkit.WebView
@@ -29,6 +30,7 @@ class DockActivity : Activity() {
             onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded() },
             onExit = { finish() },
             onOpenClock = { ClockApp.open(this) },
+            onHaptic = { webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
             onRenderGone = { recreate() },
         )
         battery = BatteryFeed(this, webView)

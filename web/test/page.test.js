@@ -1774,3 +1774,67 @@ test('a swipe that starts on the alarm tile changes the page and does not open t
   assert.equal(await page.isVisible('#detailsTile'), true, 'the page changed');
   await context.close();
 });
+
+// ---- Settings looks and behaves like an Android settings screen ----
+test('Settings is a grouped list with a back arrow in the top bar', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#settings .gt')].map(h => h.textContent)), ['Appearance', 'Time and weather', 'Night and dimming', 'Effects']);
+  assert.equal(await page.getAttribute('#settingsClose', 'aria-label'), 'Back');
+  const b = await page.locator('#settingsClose').boundingBox();
+  assert.ok(b.width >= 48 && b.height >= 48, `back arrow is ${b.width}x${b.height}`);
+  const order = await page.evaluate(() => [...document.querySelectorAll('#settings header > *')].map(e => e.id));
+  assert.deepEqual(order, ['settingsClose', 'settingsTitle'], 'arrow first, then the title');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('settingsTitle')).textTransform), 'none');
+  await page.click('#settingsClose');
+  assert.equal(await page.isVisible('#settings'), false);
+  await context.close();
+});
+
+test('every Settings control is in a group, and the groups hold what you expect', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  const groups = await page.evaluate(() => [...document.querySelectorAll('#settings .rows')].map(g => [...g.querySelectorAll('.rl')].map(r => r.textContent)));
+  assert.deepEqual(groups, [
+    ['Clock font', 'Theme', 'Accent colour'],
+    ['Time format', 'Week starts on', 'Temperature', 'Weather city'],
+    ['Auto-dim at night', 'Dim in a dark room', 'Dim brightness', 'Dim from', 'Dim until'],
+    ['Turn down visual effects'],
+  ]);
+  await context.close();
+});
+
+test('Settings uses the system font, not the dock fonts', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  const fonts = await page.evaluate(() => ['settingsTitle', 'resetSettings', 'setAuto'].map(id => getComputedStyle(document.getElementById(id)).fontFamily));
+  for (const f of fonts) assert.doesNotMatch(f, /Space Mono|Doto/, f);
+  assert.match(fonts[0], /Roboto|system-ui/);
+  await context.close();
+});
+
+test('switches are Material 3 style: outlined and small when off, filled with a bigger thumb when on', async () => {
+  const { page, context } = await open({ time: DAY, settings: { autoDim: false } });
+  await page.click('#settingsBtn');
+  const look = id => page.evaluate(id => { const e = document.getElementById(id), s = getComputedStyle(e), t = getComputedStyle(e, '::after'); return { w: parseFloat(s.width), h: parseFloat(s.height), border: s.borderTopColor, bg: s.backgroundColor, thumb: parseFloat(t.width), on: e.getAttribute('aria-checked') }; }, id);
+  const off = await look('setAuto'), on = await look('setLight');
+  assert.equal(off.on, 'false'); assert.equal(on.on, 'true');
+  assert.ok(off.w >= 52 && off.h >= 32, `track ${off.w}x${off.h}`);
+  assert.ok(off.thumb < on.thumb, `thumb grows when on (${off.thumb}px to ${on.thumb}px)`);
+  assert.notEqual(off.bg, on.bg, 'the track fills when on');
+  assert.equal(on.border, on.bg, 'the on track has no visible outline');
+  await context.close();
+});
+
+test('pressing a Settings control gives a small tick through the app, and nothing breaks in a plain browser', async () => {
+  const { page, context } = await open({ time: DAY, init: () => { window.__ticks = 0; window.DockHost = { exit() {}, openClock() {}, haptic() { window.__ticks++; } }; } });
+  await page.click('#settingsBtn');
+  await page.click('#setAuto');
+  await page.click('[data-font="mono"]');
+  assert.equal(await page.evaluate(() => window.__ticks), 2, 'one tick per button press inside Settings');
+  await context.close();
+  const o = await open({ time: DAY });
+  await o.page.click('#settingsBtn'); await o.page.click('#setAuto');
+  assert.deepEqual(o.problems, []);
+  await o.context.close();
+});

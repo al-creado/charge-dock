@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.WebView
 import android.widget.Toast
@@ -27,6 +28,7 @@ class MainActivity : Activity() {
             onTheme = ::applyBars,
             readKeepOnLockScreen = { Prefs.keepOnLockScreen(this) },
             writeKeepOnLockScreen = { Prefs.setKeepOnLockScreen(this, it) },
+            onHaptic = { webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
         )
         webView = DockWebViewFactory.createSetup(
             this,

@@ -11,6 +11,7 @@ class SetupHost(
     private val onTheme: (dark: Boolean) -> Unit,
     private val readKeepOnLockScreen: () -> Boolean,
     private val writeKeepOnLockScreen: (Boolean) -> Unit,
+    private val onHaptic: () -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -26,6 +27,10 @@ class SetupHost(
 
     @JavascriptInterface
     fun setKeepOnLockScreen(on: Boolean) { writeKeepOnLockScreen(on) }
+
+    /** A small tick under the finger when a button is pressed. Needs no permission. */
+    @JavascriptInterface
+    fun haptic() { main.post(onHaptic) }
 
     /** The page says which theme it is showing, so the status and navigation bars can match it. */
     @JavascriptInterface

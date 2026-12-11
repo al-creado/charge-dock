@@ -57,4 +57,6 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Online, page two shows **Battery details** and **Tomorrow** (high, low, sky, chance of rain, sunrise and sunset). Switch °C/°F and 12/24-hour in Settings and the tile follows. Offline (aeroplane mode), the Tomorrow tile disappears and Battery details fills the page.
 - [ ] **Dim in a dark room** is on by default in Settings. Turn the room lights off and the dock dims within a few seconds even at midday; turn a light on and it comes back. With the switch off it does not react to the room.
 - [ ] Tapping the **Next alarm** tile opens your Clock app. Swiping across pages from that tile does not open it.
+- [ ] The front page and Settings feel like an Android app: the system font, round Material-style buttons, grouped Settings lists (Appearance, Time and weather, Night and dimming, Effects), a back arrow at the top left of Settings, and Material-style switches (outlined when off, filled with a bigger thumb when on). Only the app name on the front page and the dock itself keep the dot-matrix look.
+- [ ] Pressing a button on the front page or in Settings gives a tiny tick under your finger (if "touch vibration" is on in the phone's sound settings).
 

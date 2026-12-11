@@ -235,3 +235,43 @@ test('the cards on the front page keep an even gap', async () => {
   assert.ok(Math.abs(gaps[0] - gaps[1]) <= 1, `gaps differ: ${gaps}`);
   await context.close();
 });
+
+// ---- the front page looks like an Android screen ----
+test('the front page uses the system font, with only the app name in the dot-matrix type', async () => {
+  const { page, context } = await open({ init: host });
+  const fonts = await page.evaluate(() => Object.fromEntries(['title', 'openDock', 'screenSaver', 'keepLock'].map(id => [id, getComputedStyle(document.getElementById(id)).fontFamily])));
+  assert.match(fonts.title, /Doto/);
+  for (const id of ['openDock', 'screenSaver', 'keepLock']) assert.doesNotMatch(fonts[id], /Space Mono|Doto/, `${id}: ${fonts[id]}`);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#startCard h2')).textTransform), 'none');
+  await context.close();
+});
+
+test('the buttons are big, round Material-style buttons', async () => {
+  const { page, context } = await open({ init: host });
+  const r = await page.evaluate(() => ['openDock', 'screenSaver'].map(id => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return { id, h: b.height, radius: parseFloat(getComputedStyle(e).borderTopLeftRadius) }; }));
+  for (const b of r) { assert.ok(b.h >= 56, `${b.id} is ${b.h}px tall`); assert.ok(b.radius >= 24, `${b.id} corner radius ${b.radius}px`); }
+  await context.close();
+});
+
+test('the lock screen switch is a Material 3 switch: bigger thumb and a filled track when on', async () => {
+  const { page, context } = await open({ init: host });
+  const look = () => page.evaluate(() => { const e = document.getElementById('keepLock'), t = getComputedStyle(e, '::after'); return { thumb: parseFloat(t.width), bg: getComputedStyle(e).backgroundColor, w: e.getBoundingClientRect().width }; });
+  const off = await look();
+  await page.click('#keepLock');
+  await page.waitForTimeout(350);
+  const on = await look();
+  assert.ok(on.thumb > off.thumb, 'thumb grows');
+  assert.notEqual(on.bg, off.bg, 'track fills');
+  assert.ok(off.w >= 52, `switch is ${off.w}px wide`);
+  await context.close();
+});
+
+test('pressing a front page button gives a small tick through the app', async () => {
+  const { page, context } = await open({ init: () => {
+    window.__ticks = 0;
+    window.SetupHost = { openDock() {}, openScreenSaverSettings() {}, getKeepOnLockScreen() { return false; }, setKeepOnLockScreen() {}, haptic() { window.__ticks++; } };
+  } });
+  await page.click('#openDock'); await page.click('#screenSaver'); await page.click('#keepLock');
+  assert.equal(await page.evaluate(() => window.__ticks), 3);
+  await context.close();
+});

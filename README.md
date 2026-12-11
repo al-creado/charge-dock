@@ -50,6 +50,11 @@ Nothing is unlocked by this. The screen saver already shows over the lock screen
   outside your dim hours, and brings it back when you turn a light on. It needs Auto-dim on. The sensor needs no permission.
 - **Tap the Next alarm tile** to open your phone's Clock app and set tomorrow's alarm.
 
+## Look
+
+The dock keeps its Nothing dot-matrix look. The front page and Settings use the system font and Android-style
+(Material 3) parts: round buttons, grouped lists, outlined switches and a back arrow, with a small haptic tick on presses.
+
 ## The tiles
 
 - **Battery**: charge level, and whether it is charging (Charging, Charging rapidly or Charging slowly, the phone's own wording, plus whether the power comes from a charger, USB or wireless), **Paused** (plugged in but holding at your charge limit) or full.

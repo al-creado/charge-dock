@@ -147,46 +147,50 @@
   .pill.icon svg { width: 1.5em; height: 1.5em; }
 
   /* ---- settings ---- */
-  .settings { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; padding-inline: var(--side); -webkit-user-select: none; user-select: none; }
-  .sheet { max-width: 760px; margin-inline: auto; padding-bottom: 24px; }
-  .sheet header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding-block: 14px 10px; background: var(--bg); z-index: 1; }
-  .sheet h2 { font-family: var(--font); font-weight: 400; font-size: clamp(14px, 3vmin, 20px); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  #settingsClose { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); font-size: 22px; line-height: 1; }
-  .rows { display: grid; grid-template-columns: 1fr; gap: calc(var(--gap) * .7); }
-  @media (min-aspect-ratio: 1/1) { .rows { grid-template-columns: 1fr 1fr; } }
-  .row { background: var(--surface); border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
-  .rl { color: var(--fg); font-size: 13px; letter-spacing: .04em; }
-  .seg { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
-  .seg button { padding: .45em .9em; font-size: 12px; color: var(--muted); }
+  /* Settings: a list in the style of Android's own, with grouped cards, a top bar with a back arrow, the system font and Material-style controls. */
+  .settings { --ui: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif; position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; padding-inline: var(--side); -webkit-user-select: none; user-select: none; font-family: var(--ui); }
+  .settings button, .settings input, .settings output { font-family: var(--ui); }
+  .sheet { max-width: 640px; margin-inline: auto; padding-bottom: 28px; }
+  .sheet header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding-block: 10px 6px; background: var(--bg); z-index: 1; }
+  .sheet h2 { font-family: var(--ui); font-weight: 500; font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--fg); }
+  #settingsClose { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); margin-left: -8px; }
+  .gt { font: 500 14px/1 var(--ui); letter-spacing: .1px; color: var(--accent); padding: 24px 20px 10px; }
+  .rows { display: grid; grid-template-columns: 1fr; gap: 0; background: var(--surface); border-radius: 28px; overflow: hidden; }
+  .rows > .row + .row { border-top: 1px solid var(--line); }
+  .row { padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 60px; }
+  .rl { color: var(--fg); font-size: 16px; letter-spacing: 0; }
+  .settings button:active { background-image: linear-gradient(rgba(128, 128, 128, .22), rgba(128, 128, 128, .22)); }
+  .seg { display: flex; border: 1px solid var(--muted); border-radius: 20px; overflow: hidden; }
+  .seg button { padding: 0 1em; height: 38px; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-  .swatches { display: flex; gap: 10px; }
-  .swatches button { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid transparent; }
+  .swatches { display: flex; gap: 8px; }
+  .swatches button { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid transparent; }
   .swatches button[aria-pressed="true"] { border-color: var(--fg); box-shadow: 0 0 0 2px var(--surface) inset; }
   #customSwatch { --c: var(--surface-2); display: grid; place-items: center; color: var(--muted); }
   #customSwatch svg { width: 14px; height: 14px; }
-  .row.custom { grid-column: 1 / -1; }
-  .sliders { display: grid; gap: 10px; flex: 1; min-width: 0; }
-  .sliders label { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .row.custom { flex-wrap: wrap; }
+  .sliders { display: grid; gap: 10px; flex: 1; min-width: 12em; }
+  .sliders label { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
   .sliders input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; border-radius: 99px; background: var(--track); margin: 0; }
   .sliders input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--muted); }
   .sliders input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--bg); }
   #hue { --track: linear-gradient(90deg, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%)); }
   #sat { --track: linear-gradient(90deg, hsl(var(--h) 0% var(--lp)), hsl(var(--h) 100% var(--lp))); }
   #lig { --track: linear-gradient(90deg, #000, hsl(var(--h) var(--sp) 50%), #fff); }
-  #customHex { width: 8.2em; padding: .55em .7em; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; letter-spacing: .04em; -webkit-user-select: text; user-select: text; text-transform: lowercase; }
-  .field { width: 11em; padding: .55em .7em; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; -webkit-user-select: text; user-select: text; }
-  .field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .field[aria-invalid="true"] { border-color: #ff5a4d; }
-  #customHex:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #customHex[aria-invalid="true"] { border-color: #ff5a4d; }
-  .step { display: flex; align-items: center; gap: 10px; }
-  .step button { width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); font-size: 18px; line-height: 1; }
-  .step output { min-width: 5.2em; text-align: center; font-size: 13px; color: var(--fg); font-variant-numeric: tabular-nums; }
-  .switch { width: 46px; height: 28px; border-radius: 99px; background: var(--surface-2); position: relative; flex: none; transition: background .2s; }
-  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
-  .switch[aria-checked="true"] { background: var(--line); }
-  .switch[aria-checked="true"]::after { background: var(--accent); transform: translateX(18px); }
-  #resetSettings { margin-top: 14px; padding: .6em 1.2em; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 12px; }
+  #customHex { width: 8.4em; padding: .6em .8em; border: 1px solid var(--muted); border-radius: 12px; background: transparent; color: var(--fg); font: inherit; font-size: 15px; -webkit-user-select: text; user-select: text; }
+  .field { width: 11em; padding: .6em .8em; border: 1px solid var(--muted); border-radius: 12px; background: transparent; color: var(--fg); font: inherit; font-size: 15px; -webkit-user-select: text; user-select: text; }
+  .field:focus-visible, #customHex:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .field[aria-invalid="true"], #customHex[aria-invalid="true"] { border-color: #ff5a4d; }
+  .step { display: flex; align-items: center; gap: 8px; }
+  .step button { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); font-size: 20px; line-height: 1; }
+  .step output { min-width: 4.6em; text-align: center; font-size: 15px; color: var(--fg); font-variant-numeric: tabular-nums; }
+  /* A Material 3 switch: an outlined track with a small thumb when off; a filled track with a bigger thumb when on. */
+  .switch { width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--muted); background: var(--surface-2); position: relative; flex: none; transition: background .2s, border-color .2s; }
+  .switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .2s, width .2s, height .2s, top .2s, left .2s, background .2s; }
+  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+  .switch[aria-checked="true"]::after { top: 2px; left: 2px; width: 24px; height: 24px; background: var(--on-accent); transform: translateX(20px); }
+  #resetSettings { display: block; width: 100%; margin-top: 24px; height: 48px; border-radius: 24px; background: var(--surface-2); color: var(--fg); font: 500 15px/1 var(--ui); }
 
   #flash { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 50%, #fff 0, #fff 55%, var(--tint, #fff) 135%); box-shadow: inset 0 0 18vmin var(--tint, transparent); opacity: 0; pointer-events: none; }
   #orb { position: fixed; left: 50%; top: 50%; z-index: 99; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, var(--tint, #fff) 72%, transparent 100%); box-shadow: 0 0 24px 8px var(--tint, #fff); transform: translate(-50%, -50%); pointer-events: none; }
@@ -270,9 +274,10 @@
 <div class="settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
   <div class="sheet">
     <header>
+      <button id="settingsClose" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
       <h2 id="settingsTitle">Settings</h2>
-      <button id="settingsClose" aria-label="Close settings">&times;</button>
     </header>
+    <h3 class="gt">Appearance</h3>
     <div class="rows">
       <div class="row"><span class="rl">Clock font</span>
         <div class="seg"><button data-font="dot">Dot</button><button data-font="mono">Mono</button><button data-font="sans">Sans</button></div></div>
@@ -295,16 +300,20 @@
         </div>
         <input type="text" id="customHex" value="#d71921" maxlength="10" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Hex colour code" aria-invalid="false">
       </div>
+    </div>
+    <h3 class="gt">Time and weather</h3>
+    <div class="rows">
       <div class="row"><span class="rl">Time format</span>
         <div class="seg"><button data-hour12="false">24-hour</button><button data-hour12="true">12-hour</button></div></div>
+      <div class="row"><span class="rl">Week starts on</span>
+        <div class="seg"><button data-weekstart="1">Monday</button><button data-weekstart="0">Sunday</button></div></div>
       <div class="row"><span class="rl">Temperature</span>
         <div class="seg"><button data-unit="C">&deg;C</button><button data-unit="F">&deg;F</button></div></div>
       <div class="row"><span class="rl">Weather city</span>
         <input type="text" id="cityInput" class="field" maxlength="60" placeholder="Automatic" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Weather city" aria-invalid="false"></div>
-      <div class="row"><span class="rl">Week starts on</span>
-        <div class="seg"><button data-weekstart="1">Monday</button><button data-weekstart="0">Sunday</button></div></div>
-      <div class="row"><span class="rl">Turn down visual effects</span>
-        <button class="switch" id="setReduce" role="switch" aria-checked="false" aria-label="Turn down visual effects"></button></div>
+    </div>
+    <h3 class="gt">Night and dimming</h3>
+    <div class="rows">
       <div class="row"><span class="rl">Auto-dim at night</span>
         <button class="switch" id="setAuto" role="switch" aria-checked="true" aria-label="Auto-dim at night"></button></div>
       <div class="row"><span class="rl">Dim in a dark room</span>
@@ -315,6 +324,11 @@
         <div class="step"><button id="startMinus" aria-label="Start one hour earlier">&minus;</button><output id="startValue">22:00</output><button id="startPlus" aria-label="Start one hour later">+</button></div></div>
       <div class="row"><span class="rl">Dim until</span>
         <div class="step"><button id="endMinus" aria-label="End one hour earlier">&minus;</button><output id="endValue">07:00</output><button id="endPlus" aria-label="End one hour later">+</button></div></div>
+    </div>
+    <h3 class="gt">Effects</h3>
+    <div class="rows">
+      <div class="row"><span class="rl">Turn down visual effects</span>
+        <button class="switch" id="setReduce" role="switch" aria-checked="false" aria-label="Turn down visual effects"></button></div>
     </div>
     <button id="resetSettings">Reset to defaults</button>
   </div>
@@ -428,6 +442,8 @@
   const closeSettings = () => { settings.hidden = true; $('settingsBtn').focus(); };
   // The app calls this for the back button and the back gesture: Settings closes first; only then does back leave the dock.
   window.handleBack = () => { if (settings.hidden) return false; closeSettings(); return true; };
+  // A small tick under the finger when a Settings control is pressed (the app does it; a plain browser does nothing).
+  settings.addEventListener('click', e => { const h = window.DockHost; if (e.target.closest && e.target.closest('button') && h && typeof h.haptic === 'function') h.haptic(); });
   $('settingsBtn').onclick = openSettings;
   $('settingsClose').onclick = closeSettings;
   const actions = {
