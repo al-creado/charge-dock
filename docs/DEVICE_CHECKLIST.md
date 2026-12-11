@@ -54,3 +54,7 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Turning the switch on and then closing and reopening the app keeps it on.
 - [ ] Unplugged, the Battery tile shows only the percentage in its ring (no "Not charging" or "Plug in" words). Plug in and the words come back.
 - [ ] With **Settings** open, the back button or back gesture closes Settings and shows the dock page. A second back, from the dock page, leaves the dock. This works in **Open dock** and in the screen saver.
+- [ ] Online, page two shows **Battery details** and **Tomorrow** (high, low, sky, chance of rain, sunrise and sunset). Switch °C/°F and 12/24-hour in Settings and the tile follows. Offline (aeroplane mode), the Tomorrow tile disappears and Battery details fills the page.
+- [ ] **Dim in a dark room** is on by default in Settings. Turn the room lights off and the dock dims within a few seconds even at midday; turn a light on and it comes back. With the switch off it does not react to the room.
+- [ ] Tapping the **Next alarm** tile opens your Clock app. Swiping across pages from that tile does not open it.
+

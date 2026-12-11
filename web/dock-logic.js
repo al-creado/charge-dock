@@ -94,6 +94,16 @@
     return { bg: c(60, 1.5), surface: c(56, 5), surface2: c(57, 8.5), line: c(50, 12), fg: c(80, 55), muted: c(60, 30), accent: c(100, 65) };
   }
 
+  // Is the room dark enough to dim for? Two thresholds, so a reading hovering around one value does not flicker:
+  // it turns dark below 5 lux (a bedroom with the lights off) and only turns light again above 20 lux.
+  const DARK_BELOW = 5, LIGHT_ABOVE = 20;
+  function roomIsDark(wasDark, lux) {
+    if (!Number.isFinite(lux) || lux < 0) return !!wasDark;
+    if (lux < DARK_BELOW) return true;
+    if (lux > LIGHT_ABOVE) return false;
+    return !!wasDark;
+  }
+
   // Turns pasted or typed text ('#3399FF', '3399ff', '#39f') into '#rrggbb', or null if it is not a hex colour.
   function parseHexInput(text) {
     if (typeof text !== 'string') return null;
@@ -258,7 +268,7 @@
   const ACCENTS = ['#d71921', '#ffb25b', '#5be28c', '#4aa3ff', '#f4f3f0'];
   const DEFAULT_ACCENT = '#d71921';
   const DEFAULT_SETTINGS = {
-    font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true,
+    font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
     dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
   };
 
@@ -278,6 +288,7 @@
       accent: typeof r.accent === 'string' && HEX.test(r.accent) ? r.accent.toLowerCase() : d.accent,
       hour12: bool(r.hour12, d.hour12),
       autoDim: bool(r.autoDim, d.autoDim),
+      lightDim: bool(r.lightDim, d.lightDim),
       dimStart: hour(r.dimStart, d.dimStart),
       dimEnd: hour(r.dimEnd, d.dimEnd),
       dimLevel: level,
@@ -296,7 +307,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

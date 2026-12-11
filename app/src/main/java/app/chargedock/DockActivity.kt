@@ -17,6 +17,7 @@ class DockActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var battery: BatteryFeed
     private lateinit var alarm: AlarmFeed
+    private lateinit var light: LightFeed
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,12 +26,14 @@ class DockActivity : Activity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = DockWebViewFactory.create(
             this,
-            onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded() },
+            onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded() },
             onExit = { finish() },
+            onOpenClock = { ClockApp.open(this) },
             onRenderGone = { recreate() },
         )
         battery = BatteryFeed(this, webView)
         alarm = AlarmFeed(this, webView)
+        light = LightFeed(this, webView)
         setContentView(webView)
         hideSystemBars()
         // Back closes Settings first, then leaves the dock. From Android 13 back arrives as a callback; before that (or if
@@ -57,11 +60,13 @@ class DockActivity : Activity() {
         super.onStart()
         battery.start()
         alarm.start()
+        light.start()
     }
 
     override fun onStop() {
         battery.stop()
         alarm.stop()
+        light.stop()
         super.onStop()
     }
 

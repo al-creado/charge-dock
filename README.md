@@ -41,6 +41,15 @@ turn on **Lock screen** and then tap **Open dock**. While the dock is open, waki
 the lock screen. Swipe up to leave; the phone is still locked and asks for your PIN, fingerprint or face as usual.
 Nothing is unlocked by this. The screen saver already shows over the lock screen while charging.
 
+## Tomorrow, dark rooms and the Clock app
+
+- **Tomorrow** (page two, beside Battery details): tomorrow's high and low, the sky, the chance of rain, and sunrise and
+  sunset. It uses the same weather request as the temperature on the clock and needs no extra permission. When you are
+  offline the tile is hidden and Battery details fills the page.
+- **Dim in a dark room** (Settings, on by default): the phone's light sensor dims the dock when the room is dark, even
+  outside your dim hours, and brings it back when you turn a light on. It needs Auto-dim on. The sensor needs no permission.
+- **Tap the Next alarm tile** to open your phone's Clock app and set tomorrow's alarm.
+
 ## The tiles
 
 - **Battery**: charge level, and whether it is charging (Charging, Charging rapidly or Charging slowly, the phone's own wording, plus whether the power comes from a charger, USB or wireless), **Paused** (plugged in but holding at your charge limit) or full.

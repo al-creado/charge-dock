@@ -21,7 +21,7 @@ const weatherRoutes = async context => {
     const url = route.request().url();
     const body = /geojs/.test(url)
       ? { latitude: '38.72', longitude: '-9.14', city: 'Lisbon' }
-      : { current: { temperature_2m: 21.4, weather_code: 0 } };
+      : { current: { temperature_2m: 21.4, weather_code: 0 }, daily: { weather_code: [0, 2], temperature_2m_max: [22, 24], temperature_2m_min: [14, 17], precipitation_probability_max: [5, 40], sunrise: ['2026-11-30T07:24', '2026-12-01T07:25'], sunset: ['2026-11-30T17:21', '2026-12-01T17:20'] } };
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   });
 };

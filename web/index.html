@@ -92,6 +92,7 @@
   #battTile[data-bare="true"] .ring { --ring: clamp(64px, min(62cqw, 70cqh), 240px); }
 
   .alarm .ampm, .alarm .big { white-space: nowrap; }
+  #alarmTile[data-tappable] { cursor: pointer; }
   .tiles .tile .alarm .big { font-size: clamp(22px, min(34cqh, 34cqw), 130px); }
   .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 40cqw), 140px); }
   #tomorrowTile .details .big { font-size: clamp(24px, min(26cqh, 36cqw), 110px); }
@@ -306,6 +307,8 @@
         <button class="switch" id="setReduce" role="switch" aria-checked="false" aria-label="Turn down visual effects"></button></div>
       <div class="row"><span class="rl">Auto-dim at night</span>
         <button class="switch" id="setAuto" role="switch" aria-checked="true" aria-label="Auto-dim at night"></button></div>
+      <div class="row"><span class="rl">Dim in a dark room</span>
+        <button class="switch" id="setLight" role="switch" aria-checked="true" aria-label="Dim in a dark room"></button></div>
       <div class="row"><span class="rl">Dim brightness</span>
         <div class="step"><button id="levelMinus" aria-label="Dimmer">&minus;</button><output id="levelValue">30%</output><button id="levelPlus" aria-label="Brighter">+</button></div></div>
       <div class="row"><span class="rl">Dim from</span>
@@ -329,7 +332,7 @@
   catch (e) { S = DockLogic.normalizeSettings(null); }
   const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-  let manual = null, lastNight = null, dayKey = '', customOpen = false;
+  let manual = null, lastNight = null, lastDark = false, roomDark = false, dayKey = '', customOpen = false;
 
   // Only touch the DOM when the text changed, so the blinking colon is never re-created.
   const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
@@ -357,6 +360,8 @@
     mq.addEventListener('change', e => { if (systemFromApp) return; systemDark = e.matches; applyDimming(); });
   } catch (e) {}
   window.setSystemTheme = isDark => { systemFromApp = true; systemDark = !!isDark; applyDimming(); };
+  // The app reports the room's light, in lux, whenever it changes noticeably. Only the app has a light sensor.
+  window.setAmbientLight = lux => { roomDark = DockLogic.roomIsDark(roomDark, lux); applyDimming(); };
   function paintTheme(resolved) {
     const root = document.documentElement;
     const shown = DockLogic.visibleAccent(S.accent, resolved);
@@ -369,7 +374,9 @@
   function applyDimming() {
     const night = DockLogic.isNight(new Date(), S.dimStart, S.dimEnd);
     if (night !== lastNight) { lastNight = night; manual = null; }
-    const dim = manual !== null ? manual : (S.autoDim && night);
+    const dark = S.lightDim && roomDark;   // the room light sensor (from the app) says the room is dark
+    if (dark !== lastDark) { lastDark = dark; manual = null; }
+    const dim = manual !== null ? manual : (S.autoDim && (night || dark));
     $('dock').classList.toggle('dim', dim);
     paintTheme(DockLogic.resolveTheme(S.theme, systemDark, dim));
     $('dimBtn').textContent = dim ? 'Bright' : 'Dim';
@@ -404,6 +411,7 @@
     $('customRow').style.setProperty('--lp', $('lig').value + '%');
     if (document.activeElement !== $('customHex')) $('customHex').value = S.accent;
     $('setAuto').setAttribute('aria-checked', String(S.autoDim));
+    $('setLight').setAttribute('aria-checked', String(S.lightDim));
     $('setReduce').setAttribute('aria-checked', String(S.reduceEffects));
     root.dataset.calm = String(S.reduceEffects);
     $('startValue').textContent = DockLogic.formatHour(S.dimStart, S.hour12);
@@ -424,6 +432,7 @@
   $('settingsClose').onclick = closeSettings;
   const actions = {
     setAuto: () => { S.autoDim = !S.autoDim; manual = null; },
+    setLight: () => { S.lightDim = !S.lightDim; manual = null; },
     setReduce: () => { S.reduceEffects = !S.reduceEffects; },
     levelMinus: () => { S.dimLevel = Math.max(10, S.dimLevel - 10); },
     levelPlus: () => { S.dimLevel = Math.min(80, S.dimLevel + 10); },
@@ -603,6 +612,16 @@
     setText('detailsLabel', detailsState === 'sample' ? 'Battery details \u00b7 sample' : 'Battery details');
     setText('detailsBig', d.big);
     setText('detailsSub', d.sub);
+  }
+  // Tap the Next alarm tile to open the phone's Clock app (inside the app only). A swipe that starts on the tile is not a tap.
+  const alarmTile = $('alarmTile');
+  if (window.DockHost && typeof window.DockHost.openClock === 'function') {
+    alarmTile.setAttribute('role', 'button'); alarmTile.tabIndex = 0; alarmTile.dataset.tappable = 'true';
+    let down = null;
+    alarmTile.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    alarmTile.addEventListener('pointercancel', () => { down = null; });
+    alarmTile.addEventListener('pointerup', e => { const d = down; down = null; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 10) window.DockHost.openClock(); });
+    alarmTile.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.DockHost.openClock(); } });
   }
   window.setBatteryDetails = (t, mv, h) => { detailsState = 'ready'; details = [t, mv, h]; renderDetails(); };
   renderAlarm(); renderDetails();

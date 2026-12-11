@@ -16,11 +16,12 @@ Charge Dock shows a big dot-matrix clock with tiles for your battery, your next 
 WHAT YOU GET
 - A large clock with the date and, when you are online, the temperature
 - Battery tile with the charge level, and "Charging rapidly" or "Charging slowly" the way your phone says it, plus where the power comes from (charger, USB or wireless)
-- Next alarm: the time of your next alarm and how long until it rings
+- Next alarm: the time of your next alarm and how long until it rings (tap it to open your Clock app)
+- Tomorrow: the high and low, chance of rain, sunrise and sunset
 - Battery details: temperature, voltage and battery health
 - This week: a quick look at the week
 - Night mode that tints everything in the colour you choose, easy on the eyes in a dark room
-- Auto-dim at night, with your own hours and brightness
+- Auto-dim at night, with your own hours and brightness, and it dims by itself in a dark room
 - Light, dark or follow-the-phone theme, 12 or 24-hour time, your choice of accent colour and font
 - Works in portrait and landscape, and turns with your phone
 

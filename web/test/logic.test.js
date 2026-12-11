@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -91,7 +91,7 @@ test('normalizeSettings returns defaults for missing or non-object input', () =>
     assert.deepEqual(normalizeSettings(bad), DEFAULT_SETTINGS);
   }
   assert.deepEqual(DEFAULT_SETTINGS, {
-    font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true,
+    font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
     dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
   });
 });
@@ -457,4 +457,30 @@ test('tomorrowText: the high big, then the low and sky, then rain and daylight, 
   assert.deepEqual(tomorrowText({ ...t, rain: null, sunrise: null }, 'C', false), { big: '24\u00b0', sub: 'Low 17\u00b0 \u00b7 Partly cloudy', sub2: '' });
   assert.equal(tomorrowText(null, 'C', false), null);
   assert.equal(tomorrowText({ maxC: NaN, minC: 1, code: 0 }, 'C', false), null);
+});
+
+// ---- dimming by the room's light ----
+test('roomIsDark: dark below 5 lux, light above 20, and in between it keeps what it was (no flicker)', () => {
+  assert.equal(roomIsDark(false, 0), true);
+  assert.equal(roomIsDark(false, 4.9), true);
+  assert.equal(roomIsDark(true, 5), true, 'in between, it stays dark');
+  assert.equal(roomIsDark(false, 5), false, 'in between, it stays light');
+  assert.equal(roomIsDark(true, 12), true);
+  assert.equal(roomIsDark(false, 12), false);
+  assert.equal(roomIsDark(true, 20), true);
+  assert.equal(roomIsDark(true, 20.1), false, 'above 20 lux it is light');
+  assert.equal(roomIsDark(false, 300), false);
+});
+
+test('roomIsDark ignores readings that are not real light levels', () => {
+  for (const bad of [NaN, -1, undefined, null, 'x', Infinity * 0]) {
+    assert.equal(roomIsDark(true, bad), true, String(bad));
+    assert.equal(roomIsDark(false, bad), false, String(bad));
+  }
+});
+
+test('the dark-room setting is on by default and must be a boolean', () => {
+  assert.equal(normalizeSettings({}).lightDim, true);
+  assert.equal(normalizeSettings({ lightDim: false }).lightDim, false);
+  assert.equal(normalizeSettings({ lightDim: 'no' }).lightDim, true);
 });

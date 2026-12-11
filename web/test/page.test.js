@@ -623,7 +623,7 @@ test('burn-in drift moves the whole dock, bottom bar included', async () => {
   await context.close();
 });
 
-const hostStub = () => { window.__exits = 0; window.DockHost = { exit() { window.__exits++; } }; };
+const hostStub = () => { window.__exits = 0; window.__clock = 0; window.DockHost = { exit() { window.__exits++; }, openClock() { window.__clock++; } }; };
 const exits = page => page.evaluate(() => window.__exits);
 const holdOn = async (page, selector, ms = 900) => {
   const box = await page.locator(selector).boundingBox();
@@ -1680,5 +1680,97 @@ test('the forecast request also asks for tomorrow', async () => {
   const req = weatherRequests.find(u => /api\.open-meteo\.com/.test(u));
   assert.match(req, /daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset/);
   assert.match(req, /forecast_days=2/);
+  await context.close();
+});
+
+// ---- dimming by the room's light (the app reports lux through window.setAmbientLight) ----
+const dockDim = page => page.evaluate(() => document.getElementById('dock').classList.contains('dim'));
+
+test('a dark room dims the dock even in the middle of the day, and a bright room brings it back', async () => {
+  const { page, context } = await open({ time: DAY });   // 12:15, well outside the dim hours
+  assert.equal(await dockDim(page), false);
+  await page.evaluate(() => window.setAmbientLight(2));
+  assert.equal(await dockDim(page), true);
+  await page.evaluate(() => window.setAmbientLight(12));
+  assert.equal(await dockDim(page), true, 'in between, it stays dim (no flicker)');
+  await page.evaluate(() => window.setAmbientLight(60));
+  assert.equal(await dockDim(page), false);
+  await page.evaluate(() => window.setAmbientLight(12));
+  assert.equal(await dockDim(page), false, 'and stays bright in between');
+  await context.close();
+});
+
+test('the dark-room setting can be turned off, and Auto-dim off turns all automatic dimming off', async () => {
+  let o = await open({ time: DAY, settings: { lightDim: false } });
+  await o.page.evaluate(() => window.setAmbientLight(0));
+  assert.equal(await dockDim(o.page), false, 'Dim in a dark room is off');
+  await o.context.close();
+  o = await open({ time: DAY, settings: { autoDim: false } });
+  await o.page.evaluate(() => window.setAmbientLight(0));
+  assert.equal(await dockDim(o.page), false, 'Auto-dim is off');
+  await o.context.close();
+});
+
+test('garbage light readings are ignored', async () => {
+  const { page, context, problems } = await open({ time: DAY });
+  await page.evaluate(() => { for (const v of [NaN, -5, 'dark', null, undefined]) window.setAmbientLight(v); });
+  assert.equal(await dockDim(page), false);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('pressing Dim or Bright by hand wins until the room changes', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.evaluate(() => window.setAmbientLight(1));
+  assert.equal(await dockDim(page), true);
+  await page.click('#dimBtn');                                      // Bright
+  assert.equal(await dockDim(page), false, 'the hand-set Bright holds while the room stays dark');
+  await page.evaluate(() => window.setAmbientLight(1.5));
+  assert.equal(await dockDim(page), false, 'a reading that changes nothing does not undo it');
+  await page.evaluate(() => window.setAmbientLight(80));            // the room lights up
+  await page.evaluate(() => window.setAmbientLight(1));             // and goes dark again
+  assert.equal(await dockDim(page), true, 'a new change in the room takes over again');
+  await context.close();
+});
+
+test('Settings has a Dim in a dark room switch, on by default, that is remembered', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  assert.equal(await page.getAttribute('#setLight', 'aria-checked'), 'true');
+  await page.click('#setLight');
+  assert.equal(await page.getAttribute('#setLight', 'aria-checked'), 'false');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('charge-dock-settings')).lightDim), false);
+  await page.evaluate(() => window.setAmbientLight(0));
+  assert.equal(await dockDim(page), false, 'and it no longer dims for a dark room');
+  await context.close();
+});
+
+// ---- tap the Next alarm tile to open the Clock app ----
+test('tapping the Next alarm tile opens the Clock app, inside the app only', async () => {
+  const { page, context } = await open({ time: DAY, init: hostStub });
+  const clock = () => page.evaluate(() => window.__clock);
+  assert.equal(await page.getAttribute('#alarmTile', 'role'), 'button');
+  await page.click('#alarmTile');
+  assert.equal(await clock(), 1);
+  await page.focus('#alarmTile'); await page.keyboard.press('Enter');
+  assert.equal(await clock(), 2, 'the keyboard works too');
+  await context.close();
+});
+
+test('in a plain browser the alarm tile is not a button and does nothing', async () => {
+  const { page, context, problems } = await open({ time: DAY });
+  assert.equal(await page.getAttribute('#alarmTile', 'role'), null);
+  await page.click('#alarmTile');
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('a swipe that starts on the alarm tile changes the page and does not open the Clock', async () => {
+  const { page, context } = await open({ time: DAY, init: hostStub });
+  const b = await page.locator('#alarmTile').boundingBox();
+  const y = b.y + b.height / 2;
+  await page.mouse.move(b.x + b.width - 15, y); await page.mouse.down(); await page.mouse.move(b.x + 15, y, { steps: 6 }); await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.__clock), 0, 'not opened');
+  assert.equal(await page.isVisible('#detailsTile'), true, 'the page changed');
   await context.close();
 });

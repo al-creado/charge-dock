@@ -17,6 +17,7 @@ class DockDreamService : DreamService() {
     private var webView: WebView? = null
     private var battery: BatteryFeed? = null
     private var alarm: AlarmFeed? = null
+    private var light: LightFeed? = null
     private var layout: OrientationLayout? = null
     private var tilt: OrientationEventListener? = null
     private var lastAngle = 0
@@ -33,13 +34,15 @@ class DockDreamService : DreamService() {
         }
         val view = DockWebViewFactory.create(
             this,
-            onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded() },
+            onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded() },
             onExit = { finish() },
+            onOpenClock = { if (ClockApp.open(this)) finish() },   // the Clock app takes the screen, so the screen saver ends
             onRenderGone = { finish() },
         )
         webView = view
         battery = BatteryFeed(this, view)
         alarm = AlarmFeed(this, view)
+        light = LightFeed(this, view)
         // Turn the dock to match how the phone is actually held, whatever orientation Android gave the window.
         val holder = OrientationLayout(this).also { it.setContent(view) }
         layout = holder
@@ -87,6 +90,7 @@ class DockDreamService : DreamService() {
         super.onDreamingStarted()
         battery?.start()
         alarm?.start()
+        light?.start()
         tilt?.takeIf { it.canDetectOrientation() }?.enable()
     }
 
@@ -94,6 +98,7 @@ class DockDreamService : DreamService() {
         tilt?.disable()
         battery?.stop()
         alarm?.stop()
+        light?.stop()
         super.onDreamingStopped()
     }
 
@@ -105,6 +110,7 @@ class DockDreamService : DreamService() {
         tilt = null
         battery = null
         alarm = null
+        light = null
         super.onDetachedFromWindow()
     }
 }
