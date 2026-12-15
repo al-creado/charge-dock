@@ -84,7 +84,7 @@ track needs none of this and works within minutes for up to 100 testers.
 
 ## Notes
 
-- **Version numbers.** The version people see (`versionName`) is **0.0.2**, set in `app/build.gradle.kts` as
+- **Version numbers.** The version people see (`versionName`) is **0.0.3**, set in `app/build.gradle.kts` as
   `appVersionName`; change it by hand for a new release. The hidden build number Play uses to order builds
   (`versionCode`) must be a whole number that goes up on every upload, so it is the workflow run number. Play rejects a
   repeat, and it cannot be a "0.0.1" style value.
