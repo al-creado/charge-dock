@@ -19,6 +19,8 @@ class DockActivity : Activity() {
     private lateinit var battery: BatteryFeed
     private lateinit var alarm: AlarmFeed
     private lateinit var light: LightFeed
+    private val barSwipe = BarSwipeDetector()
+    private var resumed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,10 +47,11 @@ class DockActivity : Activity() {
         }
         // A swipe up from the bottom edge only brings the hidden navigation bar back (the phone then wants a second swipe
         // to go home). Treat that first swipe as "close": the bar showing again after being hidden means leave the dock.
-        var navigationBarWasHidden = false
+        // The bar is also visible when the dock comes back from another app (the Clock app), which is not a swipe: see
+        // BarSwipeDetector. The dock counts only when it is in front and has the focus.
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
-            if (!insets.isVisible(WindowInsetsCompat.Type.navigationBars())) navigationBarWasHidden = true
-            else if (navigationBarWasHidden) finish()
+            val barVisible = insets.isVisible(WindowInsetsCompat.Type.navigationBars())
+            if (barSwipe.onNavigationBar(barVisible, dockInFront = resumed && hasWindowFocus())) finish()
             ViewCompat.onApplyWindowInsets(view, insets)
         }
     }
@@ -57,6 +60,17 @@ class DockActivity : Activity() {
     override fun onBackPressed() = goBack()
 
     private fun goBack() = DockWebViewFactory.handleBack(webView) { finish() }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+    }
+
+    override fun onPause() {
+        resumed = false
+        barSwipe.reset()   // another app is coming to the front; when we return, the bar showing is not a swipe
+        super.onPause()
+    }
 
     override fun onStart() {
         super.onStart()

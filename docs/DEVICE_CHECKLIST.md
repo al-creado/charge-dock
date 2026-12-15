@@ -59,4 +59,5 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Tapping the **Next alarm** tile opens your Clock app. Swiping across pages from that tile does not open it.
 - [ ] The front page and Settings feel like an Android app: the system font, round Material-style buttons, grouped Settings lists (Appearance, Time and weather, Night and dimming, Effects), a back arrow at the top left of Settings, and Material-style switches (outlined when off, filled with a bigger thumb when on). Only the app name on the front page and the dock itself keep the dot-matrix look.
 - [ ] Pressing a button on the front page or in Settings gives a tiny tick under your finger (if "touch vibration" is on in the phone's sound settings).
+- [ ] Open the dock, tap **Next alarm** (the Clock app opens), then swipe back or press back: you land on the dock again, not on a black screen. A swipe up from the bottom edge still leaves the dock afterwards.
 
