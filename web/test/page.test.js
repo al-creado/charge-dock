@@ -1844,7 +1844,7 @@ test('pressing a Settings control gives a small tick through the app, and nothin
 const limitMark = page => page.evaluate(() => { const m = document.getElementById('ringLimit'); return { shown: m.style.display !== 'none', turn: m.getAttribute('transform') }; });
 const battSub = page => page.evaluate(() => document.getElementById('battSub').textContent);
 const fullPill = page => page.evaluate(() => !document.getElementById('fullBtn').hidden);
-const limitHost = () => { window.__opened = 0; window.DockHost = { exit() {}, openClock() {}, chargeToFull() { window.__opened++; } }; };
+const limitHost = () => { window.__opened = 0; window.__auto = false; window.DockHost = { exit() {}, openClock() {}, chargeToFull() { window.__opened++; return window.__auto; } }; };
 
 test('with a limit set, the ring shows a mark where it stops and the tile says "To 80%"', async () => {
   const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 } });
@@ -2056,5 +2056,42 @@ test('the hidden charge-up effect hides the limit mark while it runs and it come
   for (let i = 0; i < 8 && (await agent(page)) !== ''; i++) await page.clock.runFor(500);
   await page.mouse.up();
   assert.equal((await limitMark(page)).shown, true, 'and back afterwards');
+  await context.close();
+});
+
+// ---- the app presses the phone's button itself (when it has notification access) ----
+test('when the app can press the phone\'s button itself, the tile says it is asking, and no notification hint is shown', async () => {
+  const { page, context } = await open({ time: DAY, init: limitHost });
+  await page.evaluate(() => { window.__auto = true; });
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));
+  await page.click('#fullBtn');
+  assert.equal(await page.evaluate(() => window.__opened), 1);
+  assert.equal(await battSub(page), 'Asking your phone to charge to full\u2026');
+  assert.equal(await fullPill(page), true, 'still there, in case the phone does not respond');
+  await page.evaluate(() => window.setBattery(0.8, true, 1200, true));            // the phone resumed charging
+  assert.equal(await fullPill(page), false);
+  assert.equal(await battSub(page), 'Full in about 20 min');
+  await context.close();
+});
+
+test('if the automatic press fails, the page falls back to the notification hint', async () => {
+  const { page, context } = await open({ time: DAY, init: limitHost });
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));
+  await page.click('#fullBtn');                                                   // __auto is false: the app showed the notification instead
+  assert.equal(await battSub(page), 'Tap "Charge to full this time" in the notification');
+  await page.evaluate(() => { window.__auto = true; });
+  await page.click('#fullBtn');                                                   // now it works
+  assert.equal(await battSub(page), 'Asking your phone to charge to full\u2026');
+  await context.close();
+});
+
+test('the Asking hint goes away when unplugged', async () => {
+  const { page, context } = await open({ time: DAY, init: limitHost });
+  await page.evaluate(() => { window.__auto = true; });
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));
+  await page.click('#fullBtn');
+  await page.evaluate(() => window.setBattery(0.8, false, -1, false));
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));
+  assert.notEqual(await battSub(page), 'Asking your phone to charge to full\u2026');
   await context.close();
 });

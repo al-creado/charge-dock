@@ -67,10 +67,11 @@
   <h2>Permissions</h2>
   <ul>
     <li><strong>Internet</strong>: for the weather, as above.</li>
-    <li><strong>Expand the status bar</strong>: an ordinary permission Android grants automatically, with no prompt. It is used only by the "Charge to 100%" button, which pulls your notification shade down so you can press your phone's own "Charge to full this time" button. The app cannot read, change or press anything in your notifications.</li>
+    <li><strong>Expand the status bar</strong>: an ordinary permission Android grants automatically, with no prompt. It is used only by the "Charge to 100%" button, which can pull your notification shade down so you can press your phone's own "Charge to full this time" button.</li>
+    <li><strong>Notification access (optional, off unless you turn it on)</strong>: if you allow it in Android's settings, the "Charge to 100%" button can press your phone's own "Charge to full this time" button for you. Android then shows the app each notification as it arrives. The app looks only at the <em>labels of the buttons</em> on a notification, to find that one button, and ignores everything else. It does not read notification titles or message text. It does not store notification information or send it anywhere. It keeps only a temporary handle to that one button in memory until the notification goes away. You can turn the access off at any time in Android's settings, and the button then shows your notification for you to tap instead.
     <li>The app also works as a <strong>screen saver</strong> (Android calls it a "dream"). Choosing it in Android's settings lets the dock appear while the phone charges.</li>
   </ul>
-  <p>The app does not read your notifications, messages, contacts, calendar, photos, files, microphone, camera or precise location.</p>
+  <p>Apart from the optional notification access described above, the app does not read your notifications. It does not read your messages, contacts, calendar, photos, files, microphone, camera or precise location.</p>
 
   <h2>Children</h2>
   <p>The app is not aimed at children and collects no information from anyone, including children.</p>

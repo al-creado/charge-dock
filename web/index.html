@@ -550,7 +550,7 @@
   // ---- battery: the Android app calls window.setBattery(level 0..1 or -1, charging, secondsToFull or -1, pluggedIn, source, speed) ----
   let lastBattery = [-1, true, -1, true, '', ''], eggRunning = false, lastFlashAgent = null;
   // The charge limit: from Settings, or learned from the phone holding below full (kept on this phone, never sent anywhere).
-  let learnedLimit = null, fullThisTime = false;
+  let learnedLimit = null, fullThisTime = false, pressedForYou = false;
   try { const v = parseInt(localStorage.getItem('charge-dock-learned-limit'), 10); learnedLimit = Number.isInteger(v) ? v : null; } catch (e) {}
   const canChargeToFull = () => !!(window.DockHost && typeof window.DockHost.chargeToFull === 'function');
   function renderBattery() {
@@ -558,12 +558,12 @@
     const learnedBefore = learnedLimit;
     learnedLimit = DockLogic.learnLimit(learnedLimit, level, charging, pluggedIn);
     if (learnedLimit !== learnedBefore) { try { learnedLimit === null ? localStorage.removeItem('charge-dock-learned-limit') : localStorage.setItem('charge-dock-learned-limit', String(learnedLimit)); } catch (e) {} }
-    if (!pluggedIn || (Number.isFinite(level) && level >= 1)) fullThisTime = false;   // "charge fully this time" lasts one charge
+    if (!pluggedIn || (Number.isFinite(level) && level >= 1)) { fullThisTime = false; pressedForYou = false; }   // "charge fully this time" lasts one charge
     const limit = DockLogic.effectiveLimit(S.chargeLimit, learnedLimit);
     const limitShown = pluggedIn && Number.isFinite(level) && level >= 0 && limit !== null && !fullThisTime ? limit : null;   // only once there is a real reading
     const t = DockLogic.batteryText(level, charging, secsToFull, pluggedIn, source, speed, limitShown);
     const paused = pluggedIn && !charging && Number.isFinite(level) && level >= 0 && level < 1;   // the phone is holding below full
-    if (paused && fullThisTime) t.sub = 'Tap "Charge to full this time" in the notification';
+    if (paused && fullThisTime) t.sub = pressedForYou ? 'Asking your phone to charge to full\u2026' : 'Tap "Charge to full this time" in the notification';
     const mark = $('ringLimit');
     mark.style.display = limitShown === null ? 'none' : '';
     if (limitShown !== null) mark.setAttribute('transform', 'rotate(' + limitShown * 3.6 + ' 50 50)');
@@ -670,10 +670,11 @@
   window.setBatteryDetails = (t, mv, h) => { detailsState = 'ready'; details = [t, mv, h]; renderDetails(); };
   renderAlarm(); renderDetails();
 
-  // "Charge to 100%": Android gives apps no way to lift the phone's own limit. While the phone is paused it posts its own
-  // notification with a "Charge to full this time" button, so this pulls the notification shade down for you to tap it
-  // (the app falls back to the battery settings if the shade will not open). The dock stops showing the limit for this charge.
-  $('fullBtn').onclick = () => { fullThisTime = true; window.DockHost.chargeToFull(); renderBattery(); };
+  // "Charge to 100%": Android gives apps no way to lift the phone's own limit, but while the phone is paused it posts its own
+  // notification with a "Charge to full this time" button. If the app has been allowed to see notification buttons it presses
+  // that button itself (the call returns true); otherwise it pulls the notification shade down for you to tap it (or opens the
+  // battery settings). The dock stops showing the limit for this charge.
+  $('fullBtn').onclick = () => { pressedForYou = window.DockHost.chargeToFull() === true; fullThisTime = true; renderBattery(); };
 
   // ---- hidden: hold the battery tile for two seconds ----
   // The ring charges up to 100%, then one of the agents with a flash ability flashes the screen white, once, and everything returns.

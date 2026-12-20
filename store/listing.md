@@ -26,7 +26,7 @@ WHAT YOU GET
 - Works in portrait and landscape, and turns with your phone
 
 PRIVATE BY DESIGN
-No accounts, no ads, no analytics. It asks for internet (for the weather line) and one ordinary permission that lets a button pull down your notification shade. It cannot read your notifications. Nothing about you is collected or shared.
+No accounts, no ads, no analytics. It asks for internet (for the weather line) and one ordinary permission that lets a button pull down your notification shade. Optionally, if you turn on notification access, the Charge to 100% button can press your phone's own "Charge to full this time" button for you: the app looks only at the labels of notification buttons, never at notification text, and keeps and sends nothing. Nothing about you is collected or shared.
 
 HOW TO SET UP
 Open Charge Dock, tap "Screen saver settings", choose Charge Dock and set "When to start" to "While charging". Swipe up to leave the dock.

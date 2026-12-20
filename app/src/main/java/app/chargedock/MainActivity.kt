@@ -9,6 +9,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.WebView
 import android.widget.Toast
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,6 +26,7 @@ class MainActivity : Activity() {
         val host = SetupHost(
             onOpenDock = { startActivity(Intent(this, DockActivity::class.java)) },
             onOpenScreenSaverSettings = ::openDreamSettings,
+            onOpenNotificationAccess = ::openNotificationAccess,
             onTheme = ::applyBars,
             readKeepOnLockScreen = { Prefs.keepOnLockScreen(this) },
             writeKeepOnLockScreen = { Prefs.setKeepOnLockScreen(this, it) },
@@ -33,7 +35,7 @@ class MainActivity : Activity() {
         webView = DockWebViewFactory.createSetup(
             this,
             host,
-            onPageLoaded = {},
+            onPageLoaded = { reportAccess() },
             onRenderGone = { recreate() },
         )
         setContentView(webView)
@@ -43,6 +45,25 @@ class MainActivity : Activity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
+        }
+    }
+
+    // Coming back from Android's notification access page: show whether it is now on.
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) reportAccess()
+    }
+
+    private fun reportAccess() {
+        val granted = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        webView.evaluateJavascript(AccessJs.script(granted), null)
+    }
+
+    private fun openNotificationAccess() {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.notif_missing, Toast.LENGTH_LONG).show()
         }
     }
 

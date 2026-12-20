@@ -36,8 +36,8 @@ object DockWebViewFactory {
      * The dock page. [onPageLoaded] runs each time it finishes loading. [onExit] runs when the page asks to leave
      * the dock. [onRenderGone] runs if Android kills the WebView's renderer process; the caller must rebuild or finish.
      */
-    fun create(context: Context, onPageLoaded: () -> Unit, onExit: () -> Unit, onOpenClock: () -> Unit, onChargeToFull: () -> Unit, onHaptic: () -> Unit, onRenderGone: () -> Unit): WebView =
-        build(context, DOCK_URL, "DockHost", DockHost(onExit, onOpenClock, onChargeToFull, onHaptic), true, onPageLoaded, onRenderGone)
+    fun create(context: Context, onPageLoaded: () -> Unit, onExit: () -> Unit, onOpenClock: () -> Unit, tryChargeToFull: () -> Boolean, onChargeToFullFallback: () -> Unit, onHaptic: () -> Unit, onRenderGone: () -> Unit): WebView =
+        build(context, DOCK_URL, "DockHost", DockHost(onExit, onOpenClock, tryChargeToFull, onChargeToFullFallback, onHaptic), true, onPageLoaded, onRenderGone)
 
     /** The app's front page, with [host] available to it as `SetupHost`. */
     fun createSetup(context: Context, host: SetupHost, onPageLoaded: () -> Unit, onRenderGone: () -> Unit): WebView =

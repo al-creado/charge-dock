@@ -36,7 +36,7 @@
   .card { background: var(--surface); border-radius: 28px; padding: 22px 20px 20px; display: grid; gap: 16px; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   h2 { font-weight: 500; font-size: 14px; letter-spacing: .1px; text-transform: none; color: var(--accent); }
-  #lockCard h2 { font-size: 18px; color: var(--fg); }
+  #lockCard h2, #chargeCard h2 { font-size: 18px; color: var(--fg); }
   ol { list-style: none; padding: 0; display: grid; gap: 12px; counter-reset: step; }
   ol li { counter-increment: step; display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: center; font-size: 16px; line-height: 1.4; }
   ol li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); color: var(--accent); font-size: 14px; font-weight: 500; }
@@ -48,6 +48,10 @@
   .switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .2s, width .2s, height .2s, top .2s, left .2s, background .2s; }
   .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
   .switch[aria-checked="true"]::after { top: 2px; left: 2px; width: 24px; height: 24px; background: var(--on-accent); transform: translateX(20px); }
+  #chargeStatus { padding: .3em .9em; border-radius: 99px; border: 1px solid var(--muted); font-size: 12px; font-weight: 500; color: var(--muted); }
+  #chargeStatus[data-state="on"] { color: var(--good); border-color: var(--good); }
+  #chargeStatus[data-state="off"] { color: var(--muted); }
+  #chargeCard b { color: var(--fg); font-weight: 500; }
   .tip { color: var(--muted); font-size: 14px; letter-spacing: 0; text-align: center; line-height: 1.5; padding-block: 4px; }
 </style>
 </head>
@@ -73,6 +77,13 @@
   <section class="card" id="lockCard" hidden>
     <div class="card-head"><h2>Lock screen</h2><button class="switch" id="keepLock" role="switch" aria-checked="false" aria-label="Keep the dock over the lock screen"></button></div>
     <p>Keep the dock over the lock screen while it is open. Wake the phone and you see the dock; swipe up to leave it, then unlock as usual. Your phone stays locked.</p>
+  </section>
+
+  <section class="card" id="chargeCard" hidden>
+    <div class="card-head"><h2>Charge to 100% button</h2><span id="chargeStatus" data-state="unknown">&hellip;</span></div>
+    <p>If your phone pauses charging at a limit, the dock's <b>Charge to 100%</b> button can press your phone's own "Charge to full this time" button for you. That needs notification access.</p>
+    <p>Android then shows the app each notification as it arrives. The app looks only at the labels of notification buttons, to find that one button. It never reads your messages or notification text, and it stores and sends nothing. Without access, the button shows your phone's notification for you to tap instead.</p>
+    <button class="secondary" id="notifAccess">Notification access</button>
   </section>
 
   <p class="tip">Swipe up from the bottom to leave the dock.</p>
@@ -117,6 +128,15 @@
   };
   const call = name => () => { const h = window.SetupHost; if (h && typeof h[name] === 'function') h[name](); };
   $('openDock').onclick = call('openDock');
+  // Notification access is optional. The card is only for inside the app, and the app reports whether access is on, on load
+  // and each time you come back from Android's settings.
+  if (window.SetupHost && typeof window.SetupHost.openNotificationAccess === 'function') $('chargeCard').hidden = false;
+  $('notifAccess').onclick = call('openNotificationAccess');
+  window.setNotificationAccess = granted => {
+    const el = $('chargeStatus');
+    el.dataset.state = granted ? 'on' : 'off';
+    el.textContent = granted ? 'On' : 'Off';
+  };
   $('screenSaver').onclick = call('openScreenSaverSettings');
 </script>
 </body>

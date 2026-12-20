@@ -8,6 +8,7 @@ import android.webkit.JavascriptInterface
 class SetupHost(
     private val onOpenDock: () -> Unit,
     private val onOpenScreenSaverSettings: () -> Unit,
+    private val onOpenNotificationAccess: () -> Unit,
     private val onTheme: (dark: Boolean) -> Unit,
     private val readKeepOnLockScreen: () -> Boolean,
     private val writeKeepOnLockScreen: (Boolean) -> Unit,
@@ -20,6 +21,10 @@ class SetupHost(
 
     @JavascriptInterface
     fun openScreenSaverSettings() { main.post(onOpenScreenSaverSettings) }
+
+    /** Opens Android's notification access page, where the user can allow the app to press the phone's charging button. */
+    @JavascriptInterface
+    fun openNotificationAccess() { main.post(onOpenNotificationAccess) }
 
     /** The "keep the dock over the lock screen" choice: the page reads it on load and writes it when the switch is flipped. */
     @JavascriptInterface

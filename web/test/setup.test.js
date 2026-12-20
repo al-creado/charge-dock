@@ -16,6 +16,7 @@ const host = () => {
     openScreenSaverSettings() { window.__calls.push('openScreenSaverSettings'); },
     getKeepOnLockScreen() { return !!window.__keepLock; },
     setKeepOnLockScreen(on) { window.__keepLock = on; window.__calls.push('keepLock:' + on); },
+    openNotificationAccess() { window.__calls.push('openNotificationAccess'); },
   };
 };
 
@@ -80,11 +81,9 @@ test('the Open dock button is visible without scrolling on a small phone', async
   await context.close();
 });
 
-test('the page has no notification card, button or status', async () => {
-  const { page, context } = await open({ init: host });
-  assert.equal(await page.locator('#notifCard, #notifAccess, #notifStatus').count(), 0);
-  assert.doesNotMatch(await page.textContent('body'), /notification/i);
-  assert.equal(await page.evaluate(() => typeof window.setNotificationAccess), 'undefined');
+test('in a plain browser the notification access card is not shown', async () => {
+  const { page, context } = await open();
+  assert.equal(await page.isVisible('#chargeCard'), false);
   await context.close();
 });
 
@@ -230,9 +229,9 @@ test('the cards on the front page keep an even gap', async () => {
   const { page, context } = await open({ width: 412, height: 915, init: host });
   const gaps = await page.evaluate(() => {
     const q = s => document.querySelector(s).getBoundingClientRect();
-    return [q('#startCard').top - q('#openDock').bottom, q('#lockCard').top - q('#startCard').bottom];
+    return [q('#startCard').top - q('#openDock').bottom, q('#lockCard').top - q('#startCard').bottom, q('#chargeCard').top - q('#lockCard').bottom];
   });
-  assert.ok(Math.abs(gaps[0] - gaps[1]) <= 1, `gaps differ: ${gaps}`);
+  assert.ok(Math.max(...gaps) - Math.min(...gaps) <= 1, `gaps differ: ${gaps}`);
   await context.close();
 });
 
@@ -275,3 +274,46 @@ test('pressing a front page button gives a small tick through the app', async ()
   assert.equal(await page.evaluate(() => window.__ticks), 3);
   await context.close();
 });
+
+// ---- notification access, for pressing the phone's own "Charge to full this time" button ----
+test('inside the app the Charge to 100% card is shown, off until the app says access is on', async () => {
+  const { page, context } = await open({ init: host });
+  assert.equal(await page.isVisible('#chargeCard'), true);
+  const status = () => page.evaluate(() => ({ text: document.getElementById('chargeStatus').textContent, state: document.getElementById('chargeStatus').dataset.state }));
+  assert.equal((await status()).state, 'unknown');
+  await page.evaluate(() => window.setNotificationAccess(true));
+  assert.deepEqual(await status(), { text: 'On', state: 'on' });
+  await page.evaluate(() => window.setNotificationAccess(false));
+  assert.deepEqual(await status(), { text: 'Off', state: 'off' });
+  await context.close();
+});
+
+test('the Notification access button opens Android\'s page for it', async () => {
+  const { page, context } = await open({ init: host });
+  await page.click('#notifAccess');
+  assert.deepEqual(await page.evaluate(() => window.__calls), ['openNotificationAccess']);
+  await context.close();
+});
+
+test('the card explains plainly what the access is for and what the app will not do', async () => {
+  const { page, context } = await open({ init: host });
+  const text = await page.evaluate(() => document.getElementById('chargeCard').innerText.replace(/\s+/g, ' '));
+  assert.match(text, /Charge to full this time/);
+  assert.match(text, /labels of notification buttons/);
+  assert.match(text, /never reads your messages or notification text/);
+  assert.match(text, /stores and sends nothing/);
+  assert.match(text, /Without access/);
+  await context.close();
+});
+
+for (const [w, h] of [[360, 640], [412, 915], [915, 412]]) {
+  test(`the notification access card fits and its button is big enough at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, init: host });
+    const r = await page.evaluate(() => { const c = document.getElementById('chargeCard').getBoundingClientRect(), b = document.getElementById('notifAccess').getBoundingClientRect(), s = document.getElementById('chargeStatus').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: innerWidth, btnInside: b.left >= c.left && b.right <= c.right, statusInside: s.right <= c.right, h: b.height }; });
+    assert.ok(r.sw <= r.iw, 'no sideways overflow');
+    assert.equal(r.btnInside, true);
+    assert.equal(r.statusInside, true);
+    assert.ok(r.h >= 48, `button is ${r.h}px tall`);
+    await context.close();
+  });
+}
