@@ -499,7 +499,7 @@ test('effectiveLimit: a number you set wins, Auto uses what was learned, None me
   assert.equal(effectiveLimit(0, 85), 85);
   assert.equal(effectiveLimit(0, null), null);
   assert.equal(effectiveLimit(100, 85), null);
-  for (const bad of [30, 100, 150, 80.5, NaN, undefined, 'x']) assert.equal(effectiveLimit(0, bad), null, `learned ${bad} is not believable`);
+  for (const bad of [30, 95, 98, 100, 150, 80.5, NaN, undefined, 'x']) assert.equal(effectiveLimit(0, bad), null, `learned ${bad} is not believable`);
 });
 
 test('learnLimit: plugged in but holding below full teaches the limit', () => {
@@ -510,6 +510,9 @@ test('learnLimit: plugged in but holding below full teaches the limit', () => {
 
 test('learnLimit ignores things that are not a limit', () => {
   assert.equal(learnLimit(null, 1, false, true), null, 'full is full, not a limit');
+  assert.equal(learnLimit(null, 0.95, false, true), null, '95 or more is the end of a charge, not a limit');
+  assert.equal(learnLimit(null, 0.98, false, true), null);
+  assert.equal(learnLimit(null, 0.94, false, true), 94, 'but 94 can be');
   assert.equal(learnLimit(null, 0.3, false, true), null, 'too low to be a limit');
   assert.equal(learnLimit(null, 0.8, false, false), null, 'unplugged is not holding');
   assert.equal(learnLimit(null, 0.5, true, true), null, 'charging normally teaches nothing');

@@ -44,14 +44,14 @@
   const effectiveLimit = (setting, learned) => {
     if (setting >= 100) return null;
     if (setting >= 50 && setting <= 95) return setting;
-    return Number.isInteger(learned) && learned >= 50 && learned <= 99 ? learned : null;
+    return Number.isInteger(learned) && learned >= 50 && learned <= 94 ? learned : null;   // a hold at 95 or more is the end of a charge, not a limit
   };
   // What the dock has learned the limit to be, after a battery reading. Holding below full while plugged in teaches it;
   // charging clearly past it unteaches it (you lifted the limit, or the pause was only for tonight).
   const learnLimit = (learned, level, charging, pluggedIn) => {
     if (!Number.isFinite(level) || level < 0) return learned;
     const pct = Math.round(Math.min(level, 1) * 100);
-    if (pluggedIn && !charging && pct >= 50 && pct < 100) return pct;
+    if (pluggedIn && !charging && pct >= 50 && pct < 95) return pct;
     if (charging && Number.isInteger(learned) && pct > learned + 1) return null;
     return learned;
   };

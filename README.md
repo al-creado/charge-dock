@@ -32,7 +32,7 @@ Preview keeps the screen on while it is showing.
 
 ## Permissions
 
-Internet (for the weather line only). Nothing else: no notification access, no list of your apps, no storage.
+Internet (for the weather line) and Expand status bar (an ordinary permission with no prompt, used only by the Charge to 100% button to pull the notification shade down). No notification access, no list of your apps, no storage.
 
 ## Keeping the dock over the lock screen
 
@@ -62,9 +62,10 @@ the tile says "To 80%" instead of a time to full. Android does not tell apps wha
 number you set in Settings (**Battery, Charge limit**: Auto, 50% to 95% in steps of 5, or None) or, on Auto, learns it: when
 the phone is plugged in but holding below full, that percentage is remembered on the phone and never sent anywhere.
 
-While a limit is in force a **Charge to 100%** button appears at the bottom left. Android gives apps no way to lift the phone's
-own limit, so the button opens the phone's battery settings, where you can switch the limit off for this charge, and the dock
-stops showing the mark until you unplug.
+While the phone is paused at its limit a **Charge to 100%** button appears at the bottom left. Android gives apps no way to lift
+the phone's own limit, but the phone posts its own notification with a "Charge to full this time" button while it is paused.
+The button pulls the notification shade down so that notification is on screen to tap (or opens the battery settings if the shade
+will not open), and the dock stops showing the mark until you unplug.
 
 ## The tiles
 

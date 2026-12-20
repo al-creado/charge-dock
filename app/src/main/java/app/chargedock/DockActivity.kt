@@ -32,7 +32,7 @@ class DockActivity : Activity() {
             onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded() },
             onExit = { finish() },
             onOpenClock = { ClockApp.open(this) },
-            onOpenBatterySettings = { BatterySettings.open(this) },
+            onChargeToFull = { if (!NotificationShade.expand(this)) BatterySettings.open(this) },   // the shade, or the battery settings if it will not open
             onHaptic = { webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
             onRenderGone = { recreate() },
         )

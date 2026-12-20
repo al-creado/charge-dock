@@ -4,6 +4,10 @@
     <!-- Weather only: the temperature comes from open-meteo.com. Nothing else leaves the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- A normal permission (granted at install, no prompt): lets the "Charge to 100%" button pull the notification shade down.
+         The app cannot read the notifications in it. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
