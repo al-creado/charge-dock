@@ -55,6 +55,17 @@ Nothing is unlocked by this. The screen saver already shows over the lock screen
 The dock keeps its Nothing dot-matrix look. The front page and Settings use the system font and Android-style
 (Material 3) parts: round buttons, grouped lists, outlined switches and a back arrow, with a small haptic tick on presses.
 
+## Charge limit
+
+If your phone stops charging at a limit (for example 80%), the battery ring shows a small white mark where it will stop, and
+the tile says "To 80%" instead of a time to full. Android does not tell apps what the limit is, so the dock either uses the
+number you set in Settings (**Battery, Charge limit**: Auto, 50% to 95% in steps of 5, or None) or, on Auto, learns it: when
+the phone is plugged in but holding below full, that percentage is remembered on the phone and never sent anywhere.
+
+While a limit is in force a **Charge to 100%** button appears at the bottom left. Android gives apps no way to lift the phone's
+own limit, so the button opens the phone's battery settings, where you can switch the limit off for this charge, and the dock
+stops showing the mark until you unplug.
+
 ## The tiles
 
 - **Battery**: charge level, and whether it is charging (Charging, Charging rapidly or Charging slowly, the phone's own wording, plus whether the power comes from a charger, USB or wireless), **Paused** (plugged in but holding at your charge limit) or full.

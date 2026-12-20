@@ -38,6 +38,7 @@ class DockDreamService : DreamService() {
             onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded() },
             onExit = { finish() },
             onHaptic = { webView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
+            onOpenBatterySettings = { if (BatterySettings.open(this)) finish() },   // the settings take the screen, so the screen saver ends
             onOpenClock = { if (ClockApp.open(this)) finish() },   // the Clock app takes the screen, so the screen saver ends
             onRenderGone = { finish() },
         )

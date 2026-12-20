@@ -1779,7 +1779,7 @@ test('a swipe that starts on the alarm tile changes the page and does not open t
 test('Settings is a grouped list with a back arrow in the top bar', async () => {
   const { page, context } = await open({ time: DAY });
   await page.click('#settingsBtn');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#settings .gt')].map(h => h.textContent)), ['Appearance', 'Time and weather', 'Night and dimming', 'Effects']);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#settings .gt')].map(h => h.textContent)), ['Appearance', 'Time and weather', 'Battery', 'Night and dimming', 'Effects']);
   assert.equal(await page.getAttribute('#settingsClose', 'aria-label'), 'Back');
   const b = await page.locator('#settingsClose').boundingBox();
   assert.ok(b.width >= 48 && b.height >= 48, `back arrow is ${b.width}x${b.height}`);
@@ -1798,6 +1798,7 @@ test('every Settings control is in a group, and the groups hold what you expect'
   assert.deepEqual(groups, [
     ['Clock font', 'Theme', 'Accent colour'],
     ['Time format', 'Week starts on', 'Temperature', 'Weather city'],
+    ['Charge limit'],
     ['Auto-dim at night', 'Dim in a dark room', 'Dim brightness', 'Dim from', 'Dim until'],
     ['Turn down visual effects'],
   ]);
@@ -1837,4 +1838,204 @@ test('pressing a Settings control gives a small tick through the app, and nothin
   await o.page.click('#settingsBtn'); await o.page.click('#setAuto');
   assert.deepEqual(o.problems, []);
   await o.context.close();
+});
+
+// ---- the charge limit on the battery ring ----
+const limitMark = page => page.evaluate(() => { const m = document.getElementById('ringLimit'); return { shown: m.style.display !== 'none', turn: m.getAttribute('transform') }; });
+const battSub = page => page.evaluate(() => document.getElementById('battSub').textContent);
+const fullPill = page => page.evaluate(() => !document.getElementById('fullBtn').hidden);
+const limitHost = () => { window.__opened = 0; window.DockHost = { exit() {}, openClock() {}, openBatterySettings() { window.__opened++; } }; };
+
+test('with a limit set, the ring shows a mark where it stops and the tile says "To 80%"', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 } });
+  await page.evaluate(() => window.setBattery(0.63, true, 1800, true, 'ac', ''));
+  assert.deepEqual(await limitMark(page), { shown: true, turn: 'rotate(288 50 50)' }, '80 percent is 288 degrees round the ring');
+  assert.equal(await battSub(page), 'Charger \u00b7 To 80%');
+  await context.close();
+});
+
+test('the mark moves with the limit', async () => {
+  for (const [limit, turn] of [[50, 'rotate(180 50 50)'], [95, 'rotate(342 50 50)'], [65, 'rotate(234 50 50)']]) {
+    const { page, context } = await open({ time: DAY, settings: { chargeLimit: limit } });
+    await page.evaluate(() => window.setBattery(0.4, true, 1800, true));
+    assert.equal((await limitMark(page)).turn, turn, `limit ${limit}`);
+    await context.close();
+  }
+});
+
+test('no limit shows no mark and the usual time to full', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.evaluate(() => window.setBattery(0.63, true, 1800, true));
+  assert.equal((await limitMark(page)).shown, false);
+  assert.equal(await battSub(page), 'Full in about 30 min');
+  await context.close();
+});
+
+test('the dock learns the limit when the phone holds below full, and remembers it', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));               // plugged in, holding at 80
+  assert.equal(await page.evaluate(() => localStorage.getItem('charge-dock-learned-limit')), '80');
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true));              // next time it charges from 50
+  assert.deepEqual(await limitMark(page), { shown: true, turn: 'rotate(288 50 50)' });
+  assert.equal(await battSub(page), 'To 80%');
+  await page.reload();
+  await page.evaluate(() => window.setBattery(0.4, true, 1800, true));
+  assert.equal((await limitMark(page)).shown, true, 'still known after the dock is reopened');
+  await context.close();
+});
+
+test('charging clearly past the learned limit unlearns it', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));
+  await page.evaluate(() => window.setBattery(0.9, true, 600, true));
+  assert.equal((await limitMark(page)).shown, false);
+  assert.equal(await page.evaluate(() => localStorage.getItem('charge-dock-learned-limit')), null);
+  assert.equal(await battSub(page), 'Full in about 10 min');
+  await context.close();
+});
+
+test('a limit of None ignores what was learned, and a number you set beats it', async () => {
+  let o = await open({ time: DAY, settings: { chargeLimit: 100 }, init: () => localStorage.setItem('charge-dock-learned-limit', '80') });
+  await o.page.evaluate(() => window.setBattery(0.4, true, 1800, true));
+  assert.equal((await limitMark(o.page)).shown, false);
+  await o.context.close();
+  o = await open({ time: DAY, settings: { chargeLimit: 90 }, init: () => localStorage.setItem('charge-dock-learned-limit', '80') });
+  await o.page.evaluate(() => window.setBattery(0.4, true, 1800, true));
+  assert.equal((await limitMark(o.page)).turn, 'rotate(324 50 50)');
+  await o.context.close();
+});
+
+test('unplugged, there is no mark and no words, just the percentage', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 } });
+  await page.evaluate(() => window.setBattery(0.5, false, -1, false));
+  assert.equal((await limitMark(page)).shown, false);
+  assert.equal(await battSub(page), '');
+  await context.close();
+});
+
+test('the mark is on top of the ring and inside the tile at every size', async () => {
+  for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+    const { page, context } = await open({ width: w, height: h, time: DAY, settings: { chargeLimit: 80 } });
+    await page.evaluate(() => window.setBattery(0.5, true, 1800, true, 'ac', 'fast'));
+    await settled(page);
+    const r = await page.evaluate(() => { const t = document.getElementById('battTile'), m = document.getElementById('ringLimit').getBoundingClientRect(), tile = t.getBoundingClientRect(), ring = document.querySelector('.ring').getBoundingClientRect(); return { clipped: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1, inRing: m.left >= ring.left - 1 && m.right <= ring.right + 1 && m.top >= ring.top - 1 && m.bottom <= ring.bottom + 1, inTile: m.left >= tile.left && m.right <= tile.right }; });
+    assert.equal(r.clipped, false, `not clipped at ${w}x${h}`);
+    assert.equal(r.inRing, true, `the mark stays on the ring at ${w}x${h}`);
+    assert.equal(r.inTile, true);
+    await context.close();
+  }
+});
+
+test('Settings has a Charge limit stepper: Auto, 50% to 95% in fives, None, remembered', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  const value = () => page.textContent('#limitValue');
+  assert.equal(await value(), 'Auto');
+  await page.click('#limitMinus');
+  assert.equal(await value(), 'Auto', 'cannot go below Auto');
+  await page.click('#limitPlus'); assert.equal(await value(), '50%');
+  for (let i = 0; i < 6; i++) await page.click('#limitPlus');
+  assert.equal(await value(), '80%');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('charge-dock-settings')).chargeLimit), 80);
+  for (let i = 0; i < 6; i++) await page.click('#limitPlus');
+  assert.equal(await value(), 'None');
+  await page.click('#limitPlus');
+  assert.equal(await value(), 'None', 'cannot go past None');
+  await page.click('#limitMinus'); assert.equal(await value(), '95%');
+  await context.close();
+});
+
+test('changing the limit in Settings updates the ring straight away', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.evaluate(() => window.setBattery(0.4, true, 1800, true));
+  assert.equal((await limitMark(page)).shown, false);
+  await page.click('#settingsBtn');
+  for (let i = 0; i < 8; i++) await page.click('#limitPlus');   // Auto, 50 ... 85
+  assert.equal(await page.textContent('#limitValue'), '85%');
+  assert.deepEqual(await limitMark(page), { shown: true, turn: 'rotate(306 50 50)' });
+  await context.close();
+});
+
+// ---- "Charge to 100%" this time ----
+test('inside the app a Charge to 100% button appears while a limit is in force', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 }, init: limitHost });
+  assert.equal(await fullPill(page), false, 'not while unplugged');
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  assert.equal(await fullPill(page), true);
+  assert.equal(await page.textContent('#fullBtn'), 'Charge to 100%');
+  await page.evaluate(() => window.setBattery(0.8, false, -1, true));
+  assert.equal(await fullPill(page), true, 'also while paused at the limit');
+  await context.close();
+});
+
+test('no Charge to 100% button without a limit, or in a plain browser', async () => {
+  let o = await open({ time: DAY, init: limitHost });
+  await o.page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  assert.equal(await fullPill(o.page), false, 'no limit, nothing to lift');
+  await o.context.close();
+  o = await open({ time: DAY, settings: { chargeLimit: 80 } });
+  await o.page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  assert.equal(await fullPill(o.page), false, 'a plain browser has no battery settings to open');
+  await o.context.close();
+});
+
+test('pressing Charge to 100% opens the battery settings and stops showing the limit for this charge', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 }, init: limitHost });
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  await page.click('#fullBtn');
+  assert.equal(await page.evaluate(() => window.__opened), 1);
+  assert.equal((await limitMark(page)).shown, false, 'no mark for this charge');
+  assert.equal(await battSub(page), 'Full in about 30 min');
+  assert.equal(await fullPill(page), false, 'and the button goes');
+  await page.evaluate(() => window.setBattery(0.6, true, 1200, true));
+  assert.equal((await limitMark(page)).shown, false, 'it stays off while the phone keeps charging');
+  await context.close();
+});
+
+test('unplugging ends "charge fully this time": the limit comes back next time', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 }, init: limitHost });
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  await page.click('#fullBtn');
+  await page.evaluate(() => window.setBattery(0.6, false, -1, false));    // unplugged
+  await page.evaluate(() => window.setBattery(0.6, true, 1800, true));    // plugged in again
+  assert.equal((await limitMark(page)).shown, true);
+  assert.equal(await fullPill(page), true);
+  await context.close();
+});
+
+test('reaching 100% also ends "charge fully this time"', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 }, init: limitHost });
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  await page.click('#fullBtn');
+  await page.evaluate(() => window.setBattery(1, true, -1, true));
+  await page.evaluate(() => window.setBattery(0.9, true, 600, true));    // later, after using the phone a little
+  assert.equal((await limitMark(page)).shown, true);
+  await context.close();
+});
+
+for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+  test(`the Charge to 100% button sits at the left of the bottom bar without touching the dots or buttons at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY, settings: { chargeLimit: 80 }, init: limitHost });
+    await page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+    await settled(page);
+    const r = await page.evaluate(() => { const b = document.getElementById('fullBtn').getBoundingClientRect(), d = document.querySelector('.dots').getBoundingClientRect(), p = document.querySelector('.pills').getBoundingClientRect(), tiles = document.querySelector('.tile.clock').getBoundingClientRect(); return { left: b.left - tiles.left, overlapsDots: b.right > d.left, overlapsPills: b.right > p.left, offScreen: b.right > innerWidth || b.left < 0, h: b.height }; });
+    assert.equal(r.overlapsDots, false, 'clear of the page dots');
+    assert.equal(r.overlapsPills, false, 'clear of the Night, Dim and Settings buttons');
+    assert.equal(r.offScreen, false);
+    assert.ok(Math.abs(r.left) <= 1, `lines up with the left edge of the tiles (off by ${r.left.toFixed(1)}px)`);
+    assert.ok(r.h >= 24, `tall enough to press (${r.h}px)`);
+    await context.close();
+  });
+}
+
+test('the hidden charge-up effect hides the limit mark while it runs and it comes back after', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 }, init: randomZero });
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true));
+  assert.equal((await limitMark(page)).shown, true);
+  await press(page, '#battTile'); await page.clock.runFor(HOLD + CHARGE + 100);
+  assert.equal((await limitMark(page)).shown, false, 'while the ring is full of the effect');
+  for (let i = 0; i < 8 && (await agent(page)) !== ''; i++) await page.clock.runFor(500);
+  await page.mouse.up();
+  assert.equal((await limitMark(page)).shown, true, 'and back afterwards');
+  await context.close();
 });

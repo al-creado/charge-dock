@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -92,7 +92,7 @@ test('normalizeSettings returns defaults for missing or non-object input', () =>
   }
   assert.deepEqual(DEFAULT_SETTINGS, {
     font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
-    dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
+    chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
   });
 });
 
@@ -483,4 +483,64 @@ test('the dark-room setting is on by default and must be a boolean', () => {
   assert.equal(normalizeSettings({}).lightDim, true);
   assert.equal(normalizeSettings({ lightDim: false }).lightDim, false);
   assert.equal(normalizeSettings({ lightDim: 'no' }).lightDim, true);
+});
+
+// ---- the charge limit ----
+test('the limit steps are Auto, 50 to 95 in fives, and None', () => {
+  assert.deepEqual(LIMIT_STEPS, [0, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]);
+  assert.equal(limitLabel(0), 'Auto');
+  assert.equal(limitLabel(80), '80%');
+  assert.equal(limitLabel(100), 'None');
+});
+
+test('effectiveLimit: a number you set wins, Auto uses what was learned, None means no limit', () => {
+  assert.equal(effectiveLimit(80, null), 80);
+  assert.equal(effectiveLimit(80, 85), 80, 'your number beats what was learned');
+  assert.equal(effectiveLimit(0, 85), 85);
+  assert.equal(effectiveLimit(0, null), null);
+  assert.equal(effectiveLimit(100, 85), null);
+  for (const bad of [30, 100, 150, 80.5, NaN, undefined, 'x']) assert.equal(effectiveLimit(0, bad), null, `learned ${bad} is not believable`);
+});
+
+test('learnLimit: plugged in but holding below full teaches the limit', () => {
+  assert.equal(learnLimit(null, 0.8, false, true), 80);
+  assert.equal(learnLimit(70, 0.85, false, true), 85, 'the newest hold wins');
+  assert.equal(learnLimit(null, 0.804, false, true), 80, 'rounded to a whole percent');
+});
+
+test('learnLimit ignores things that are not a limit', () => {
+  assert.equal(learnLimit(null, 1, false, true), null, 'full is full, not a limit');
+  assert.equal(learnLimit(null, 0.3, false, true), null, 'too low to be a limit');
+  assert.equal(learnLimit(null, 0.8, false, false), null, 'unplugged is not holding');
+  assert.equal(learnLimit(null, 0.5, true, true), null, 'charging normally teaches nothing');
+  for (const bad of [-1, NaN, undefined]) assert.equal(learnLimit(80, bad, false, true), 80, `no reading (${bad}) changes nothing`);
+});
+
+test('learnLimit unlearns the limit when the phone charges clearly past it', () => {
+  assert.equal(learnLimit(80, 0.8, true, true), 80, 'at the limit, still believed');
+  assert.equal(learnLimit(80, 0.81, true, true), 80, 'one percent of slack');
+  assert.equal(learnLimit(80, 0.82, true, true), null, 'past it, so there is no limit now');
+  assert.equal(learnLimit(80, 0.9, false, true), 90, 'a new hold at 90 replaces it');
+});
+
+test('batteryText says where it will stop when there is a limit, instead of a time to full', () => {
+  assert.deepEqual(batteryText(0.5, true, 1800, true, 'ac', 'fast', 80), { pct: '50%', big: 'Charging rapidly', sub: 'Charger \u00b7 To 80%' });
+  assert.deepEqual(batteryText(0.5, true, 1800, true, '', '', 80), { pct: '50%', big: 'Charging', sub: 'To 80%' });
+  assert.deepEqual(batteryText(0.5, true, 1800, true, 'usb', '', null), { pct: '50%', big: 'Charging', sub: 'USB \u00b7 Full in about 30 min' }, 'no limit: as before');
+});
+
+test('batteryText ignores the limit at or past it, at full, when paused or unplugged', () => {
+  assert.equal(batteryText(0.8, true, 1800, true, '', '', 80).sub, 'Full in about 30 min', 'at the limit it is not "to 80%" any more');
+  assert.equal(batteryText(0.9, true, 1800, true, '', '', 80).sub, 'Full in about 30 min');
+  assert.deepEqual(batteryText(1, true, -1, true, '', '', 80), { pct: '100%', big: 'Full', sub: 'Fully charged' });
+  assert.deepEqual(batteryText(0.8, false, -1, true, '', '', 80), { pct: '80%', big: 'Paused', sub: 'Holding at 80%' });
+  assert.deepEqual(batteryText(0.5, false, -1, false, '', '', 80), { pct: '50%', big: '', sub: '' });
+  assert.equal(batteryText(0.5, true, 1800, true, '', '', 100).sub, 'Full in about 30 min', 'a limit of 100 is no limit');
+});
+
+test('the charge limit setting is one of the steps, else Auto', () => {
+  assert.equal(normalizeSettings({}).chargeLimit, 0);
+  assert.equal(normalizeSettings({ chargeLimit: 80 }).chargeLimit, 80);
+  assert.equal(normalizeSettings({ chargeLimit: 100 }).chargeLimit, 100);
+  for (const bad of [77, 49, 101, -5, '80', NaN, null]) assert.equal(normalizeSettings({ chargeLimit: bad }).chargeLimit, 0, String(bad));
 });

@@ -4,8 +4,13 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 
-/** What the dock page can ask of the app: leave the dock, or open the Clock app. Exposed to the page as `DockHost`. */
-class DockHost(private val onExit: () -> Unit, private val onOpenClock: () -> Unit, private val onHaptic: () -> Unit) {
+/** What the dock page can ask of the app: leave the dock, open the Clock app or the battery settings. Exposed to the page as `DockHost`. */
+class DockHost(
+    private val onExit: () -> Unit,
+    private val onOpenClock: () -> Unit,
+    private val onOpenBatterySettings: () -> Unit,
+    private val onHaptic: () -> Unit,
+) {
     private val main = Handler(Looper.getMainLooper())
 
     @JavascriptInterface
@@ -17,6 +22,12 @@ class DockHost(private val onExit: () -> Unit, private val onOpenClock: () -> Un
     @JavascriptInterface
     fun haptic() {
         main.post(onHaptic)
+    }
+
+    /** "Charge to 100%": open the phone's battery settings, where its charge limit can be switched off. */
+    @JavascriptInterface
+    fun openBatterySettings() {
+        main.post(onOpenBatterySettings)
     }
 
     /** Tapping the Next alarm tile: open the phone's Clock app. */

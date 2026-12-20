@@ -83,6 +83,7 @@
   .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }   /* block: an inline svg left a gap under the circle, so the % sat lower than the ring's middle */
   .ring circle { fill: none; stroke-width: 7; }
   .ring .track { stroke: var(--surface-2); }
+  .ring .limit { stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; }   /* where the phone stops charging */
   .ring .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .8s; }
   .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--dot); font-weight: var(--dot-weight); font-variation-settings: "ROND" 100; font-size: calc(var(--ring) * .24); transform: translateX(.06em); }   /* the dot font leaves a little more room after the % than before the first digit */
   .batt { display: flex; align-items: center; gap: 4cqmin; min-width: 0; }
@@ -140,6 +141,7 @@
   .dots { display: flex; gap: 10px; grid-column: 2; }
   .dots button { width: 9px; height: 9px; border-radius: 50%; background: var(--line); padding: 0; }
   .dots button[aria-current="true"] { background: var(--fg); }
+  #fullBtn { grid-column: 1; justify-self: start; }
   .pills { display: flex; gap: 8px; grid-column: 3; justify-self: end; }
   .pill { border: 1px solid var(--line); border-radius: 99px; padding: .5em 1em; color: var(--muted); }
   .pill[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
@@ -212,7 +214,7 @@
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="16" height="9" rx="2.5"/><path d="M21 11v3"/></svg>Battery</div>
           <div class="batt">
             <div class="ring">
-              <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle class="fill" id="ringFill" cx="50" cy="50" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/></svg>
+              <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle class="fill" id="ringFill" cx="50" cy="50" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/><line class="limit" id="ringLimit" x1="83" y1="50" x2="98" y2="50" style="display:none"/></svg>
               <b id="pct">--%</b>
             </div>
             <div id="battText"><div class="big" id="battBig">Charging</div><div class="sub" id="battSub">Level unknown</div></div>
@@ -260,6 +262,7 @@
       <button aria-label="Page 2" aria-current="false" data-page="1"></button>
       <button aria-label="Page 3" aria-current="false" data-page="2"></button>
     </div>
+    <button class="pill" id="fullBtn" hidden>Charge to 100%</button>
     <div class="pills">
       <button class="pill" id="redBtn" aria-pressed="false">Night</button>
       <button class="pill" id="dimBtn">Dim</button>
@@ -311,6 +314,11 @@
         <div class="seg"><button data-unit="C">&deg;C</button><button data-unit="F">&deg;F</button></div></div>
       <div class="row"><span class="rl">Weather city</span>
         <input type="text" id="cityInput" class="field" maxlength="60" placeholder="Automatic" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Weather city" aria-invalid="false"></div>
+    </div>
+    <h3 class="gt">Battery</h3>
+    <div class="rows">
+      <div class="row"><span class="rl">Charge limit</span>
+        <div class="step"><button id="limitMinus" aria-label="Lower the charge limit">&minus;</button><output id="limitValue">Auto</output><button id="limitPlus" aria-label="Raise the charge limit">+</button></div></div>
     </div>
     <h3 class="gt">Night and dimming</h3>
     <div class="rows">
@@ -426,6 +434,8 @@
     if (document.activeElement !== $('customHex')) $('customHex').value = S.accent;
     $('setAuto').setAttribute('aria-checked', String(S.autoDim));
     $('setLight').setAttribute('aria-checked', String(S.lightDim));
+    $('limitValue').textContent = DockLogic.limitLabel(S.chargeLimit);
+    if (typeof renderBattery === 'function') renderBattery();
     $('setReduce').setAttribute('aria-checked', String(S.reduceEffects));
     root.dataset.calm = String(S.reduceEffects);
     $('startValue').textContent = DockLogic.formatHour(S.dimStart, S.hour12);
@@ -449,6 +459,8 @@
   const actions = {
     setAuto: () => { S.autoDim = !S.autoDim; manual = null; },
     setLight: () => { S.lightDim = !S.lightDim; manual = null; },
+    limitMinus: () => { const i = DockLogic.LIMIT_STEPS.indexOf(S.chargeLimit); S.chargeLimit = DockLogic.LIMIT_STEPS[Math.max(0, i - 1)]; },
+    limitPlus: () => { const i = DockLogic.LIMIT_STEPS.indexOf(S.chargeLimit); S.chargeLimit = DockLogic.LIMIT_STEPS[Math.min(DockLogic.LIMIT_STEPS.length - 1, i + 1)]; },
     setReduce: () => { S.reduceEffects = !S.reduceEffects; },
     levelMinus: () => { S.dimLevel = Math.max(10, S.dimLevel - 10); },
     levelPlus: () => { S.dimLevel = Math.min(80, S.dimLevel + 10); },
@@ -537,9 +549,23 @@
 
   // ---- battery: the Android app calls window.setBattery(level 0..1 or -1, charging, secondsToFull or -1, pluggedIn, source, speed) ----
   let lastBattery = [-1, true, -1, true, '', ''], eggRunning = false, lastFlashAgent = null;
+  // The charge limit: from Settings, or learned from the phone holding below full (kept on this phone, never sent anywhere).
+  let learnedLimit = null, fullThisTime = false;
+  try { const v = parseInt(localStorage.getItem('charge-dock-learned-limit'), 10); learnedLimit = Number.isInteger(v) ? v : null; } catch (e) {}
+  const hasBatterySettings = () => !!(window.DockHost && typeof window.DockHost.openBatterySettings === 'function');
   function renderBattery() {
     const [level, charging, secsToFull, pluggedIn, source, speed] = lastBattery;
-    const t = DockLogic.batteryText(level, charging, secsToFull, pluggedIn, source, speed);
+    const learnedBefore = learnedLimit;
+    learnedLimit = DockLogic.learnLimit(learnedLimit, level, charging, pluggedIn);
+    if (learnedLimit !== learnedBefore) { try { learnedLimit === null ? localStorage.removeItem('charge-dock-learned-limit') : localStorage.setItem('charge-dock-learned-limit', String(learnedLimit)); } catch (e) {} }
+    if (!pluggedIn || (Number.isFinite(level) && level >= 1)) fullThisTime = false;   // "charge fully this time" lasts one charge
+    const limit = DockLogic.effectiveLimit(S.chargeLimit, learnedLimit);
+    const limitShown = pluggedIn && Number.isFinite(level) && level >= 0 && limit !== null && !fullThisTime ? limit : null;   // only once there is a real reading
+    const t = DockLogic.batteryText(level, charging, secsToFull, pluggedIn, source, speed, limitShown);
+    const mark = $('ringLimit');
+    mark.style.display = limitShown === null ? 'none' : '';
+    if (limitShown !== null) mark.setAttribute('transform', 'rotate(' + limitShown * 3.6 + ' 50 50)');
+    $('fullBtn').hidden = !(hasBatterySettings() && limitShown !== null);
     const known = Number.isFinite(level) && level >= 0;
     $('pct').textContent = t.pct;
     $('battBig').textContent = t.big;
@@ -642,12 +668,17 @@
   window.setBatteryDetails = (t, mv, h) => { detailsState = 'ready'; details = [t, mv, h]; renderDetails(); };
   renderAlarm(); renderDetails();
 
+  // "Charge to 100%": Android gives apps no way to lift the phone's own limit, so this opens the phone's battery settings
+  // where it can be switched off, and the dock stops showing the limit for this charge.
+  $('fullBtn').onclick = () => { fullThisTime = true; window.DockHost.openBatterySettings(); renderBattery(); };
+
   // ---- hidden: hold the battery tile for two seconds ----
   // The ring charges up to 100%, then one of the agents with a flash ability flashes the screen white, once, and everything returns.
   let eggPhase = 'idle', eggCounter = null;       // idle -> charging (only while you keep holding) -> flashing
   function runEgg() {
     eggRunning = true;
     eggPhase = 'charging';
+    $('ringLimit').style.display = 'none';
     const f = DockLogic.pickFlash(Math.random(), lastFlashAgent);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;   // people who asked for less motion get no orb and no white flash
     const ring = $('ringFill'), start = lastBattery[0], { chargeMs } = DockLogic.EGG;

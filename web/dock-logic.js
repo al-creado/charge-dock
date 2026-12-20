@@ -36,7 +36,27 @@
   // dock uses the same words as the phone's own lock screen.
   const SOURCES = { ac: 'Charger', usb: 'USB', wireless: 'Wireless', dock: 'Dock' };
 
-  function batteryText(level, charging, secsToFull, pluggedIn = charging, source = '', speed = '') {
+  // The charge limit (a phone that stops at 80%). Android does not tell apps the limit, so the dock either takes the number
+  // you set in Settings or learns it: when the phone is plugged in but not charging, below full, it is holding at its limit.
+  // The setting is 0 (Auto: use what it learned), 50 to 95 in steps of 5, or 100 (None: no limit).
+  const LIMIT_STEPS = [0, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+  const limitLabel = setting => (setting === 0 ? 'Auto' : setting >= 100 ? 'None' : setting + '%');
+  const effectiveLimit = (setting, learned) => {
+    if (setting >= 100) return null;
+    if (setting >= 50 && setting <= 95) return setting;
+    return Number.isInteger(learned) && learned >= 50 && learned <= 99 ? learned : null;
+  };
+  // What the dock has learned the limit to be, after a battery reading. Holding below full while plugged in teaches it;
+  // charging clearly past it unteaches it (you lifted the limit, or the pause was only for tonight).
+  const learnLimit = (learned, level, charging, pluggedIn) => {
+    if (!Number.isFinite(level) || level < 0) return learned;
+    const pct = Math.round(Math.min(level, 1) * 100);
+    if (pluggedIn && !charging && pct >= 50 && pct < 100) return pct;
+    if (charging && Number.isInteger(learned) && pct > learned + 1) return null;
+    return learned;
+  };
+
+  function batteryText(level, charging, secsToFull, pluggedIn = charging, source = '', speed = '', limit = null) {
     const known = Number.isFinite(level) && level >= 0;
     const pct = known ? Math.round(Math.min(level, 1) * 100) + '%' : '--%';
     if (!charging && pluggedIn) {
@@ -48,6 +68,8 @@
     const via = SOURCES[source] ? SOURCES[source] + ' \u00b7 ' : '';   // e.g. "USB · "
     if (!known) return { pct, big, sub: via + 'Level unknown' };
     if (level >= 1) return { pct, big: 'Full', sub: 'Fully charged' };
+    // With a limit it will stop short of full, so the time to full would mislead: say where it stops instead.
+    if (Number.isFinite(limit) && limit < 100 && level * 100 < limit) return { pct, big, sub: via + 'To ' + limit + '%' };
     if (Number.isFinite(secsToFull) && secsToFull > 0) {
       return { pct, big, sub: via + 'Full in about ' + Math.round(secsToFull / 60) + ' min' };
     }
@@ -269,7 +291,7 @@
   const DEFAULT_ACCENT = '#d71921';
   const DEFAULT_SETTINGS = {
     font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
-    dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
+    chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
   };
 
   const validCity = c => (c && typeof c.name === 'string' && c.name.trim() && c.name.trim().length <= 60 && inRange(c.lat, 90) && inRange(c.lon, 180)
@@ -289,6 +311,7 @@
       hour12: bool(r.hour12, d.hour12),
       autoDim: bool(r.autoDim, d.autoDim),
       lightDim: bool(r.lightDim, d.lightDim),
+      chargeLimit: LIMIT_STEPS.includes(r.chargeLimit) ? r.chargeLimit : d.chargeLimit,
       dimStart: hour(r.dimStart, d.dimStart),
       dimEnd: hour(r.dimEnd, d.dimEnd),
       dimLevel: level,
@@ -307,7 +330,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
