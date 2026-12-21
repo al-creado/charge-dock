@@ -100,6 +100,12 @@ track needs none of this and works within minutes for up to 100 testers.
   target is `targetSdk` in `app/build.gradle.kts`; raising it also needs a matching Android Gradle Plugin
   (`build.gradle.kts`) and Gradle (`gradle/wrapper/gradle-wrapper.properties`).
 
+## Release notes
+
+The release notes testers see come from `release-notes/whatsnew-en-US` in the repository. The build sends that file to Google Play
+with each release (the `whatsNewDirectory` setting on the upload step), so there is nothing to paste into Play Console. Play allows
+500 characters. Update the file for each release before merging; a test fails if it is empty or longer than 500 characters.
+
 ## Choosing which track the build goes to
 
 The release job uploads to the track named in the repository **variable** `PLAY_TRACK` (Settings > Secrets and variables >

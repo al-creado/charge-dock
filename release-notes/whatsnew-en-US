@@ -1,0 +1,4 @@
+New in 0.0.5:
+• Battery ring shows your charge limit (for example 80%)
+• Charge to 100% button while your phone is paused at its limit; with notification access it presses your phone's own "Charge to full this time" for you
+• Fixed: the dock no longer mistakes a hold at 98% for a limit
