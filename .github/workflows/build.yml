@@ -117,8 +117,8 @@ jobs:
           # The release notes testers see: release-notes/whatsnew-en-US (Play allows 500 characters; a test checks the length).
           whatsNewDirectory: release-notes
           # internal = internal testing, alpha = the first closed testing track, beta = open testing, production = everyone.
-          # A closed track you named yourself in Play Console uses that name.
-          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          # A closed track you named yourself in Play Console uses that name. Several tracks can be listed, separated by commas.
+          tracks: ${{ vars.PLAY_TRACK || 'internal' }}
           # Use the repository variable PLAY_RELEASE_STATUS=draft until the app has left draft in Play Console.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
 

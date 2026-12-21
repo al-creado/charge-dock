@@ -29,3 +29,9 @@ test('the upload step sends the release notes folder to Play', () => {
   const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8');
   assert.match(workflow, /whatsNewDirectory: release-notes/);
 });
+
+test('the upload step uses the newer "tracks" setting, not the retired "track"', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8');
+  assert.match(workflow, /^\s+tracks: \$\{\{ vars\.PLAY_TRACK \|\| 'internal' \}\}/m);
+  assert.doesNotMatch(workflow, /^\s+track: /m, 'the old setting is gone');
+});
