@@ -134,4 +134,4 @@ until you unplug.
 
 ## Google Play
 
-The app's version is 0.0.6. Every push to `main` also builds a release bundle and, once the secrets are set up, uploads it to Play's internal testing track. The setup steps (developer account, upload key, service account, store listing) are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
+The app's version is 0.0.7. Every push to `main` also builds a release bundle and, once the secrets are set up, uploads it to Play's internal testing track. The setup steps (developer account, upload key, service account, store listing) are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).

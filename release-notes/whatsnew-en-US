@@ -1,9 +1,6 @@
-New in 0.0.6:
-• Now playing card with play, pause and skip
-• Notifications card: how many each app has waiting
-• Arrange the cards in any order (Settings)
-• Wake light: brightens slowly before your alarm
-• Full by your alarm: tops up past your charge limit in time
-• This week shows the weather
-• Bigger buttons that fade away when idle
-• Charge to 100% is more reliable
+New in 0.0.7:
+• New dot-matrix look: the clock, alarm and temperatures are lit dots among faint ones
+• Round dot battery meter: the level runs around the edge in your colour, with a mark at your charge limit
+• The meter pulses gently while charging
+• Dotted progress line for music
+• Prefer it plain? Choose the Mono or Sans clock font in Settings
