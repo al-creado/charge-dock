@@ -166,19 +166,31 @@
   // an orb flies in along `points` ([x%, y%, scale], ending at the centre) during the windup, then the screen
   // goes white for `hold` ms with a rim in the agent's `tint`, then fades over `fade` ms.
   const FLASHES = [
-    { id: 'phoenix', agent: 'Phoenix', ability: 'Curveball',     tint: '#ff7a1a', windup: 700, hold: 400, fade: 1600,
+    { id: 'phoenix', agent: 'Phoenix', ability: 'Curveball',     tint: '#ff7a1a', windup: 700, hold: 400, fade: 1600, field: '#84452c', ray: '#ff9d4d', core: '#fff1c4',
       points: [[6, 92], [14, 55], [28, 32], [42, 30], [50, 50]] },                  // curves in
-    { id: 'breach',  agent: 'Breach',  ability: 'Flashpoint',    tint: '#ffb21e', windup: 350, hold: 350, fade: 1400,
+    { id: 'breach',  agent: 'Breach',  ability: 'Flashpoint',    tint: '#ffb21e', windup: 350, hold: 350, fade: 1400, field: '#74503c', ray: '#ffb84f', core: '#fff3ae',
       points: [[50, 50, 0.2], [50, 50, 2]] },                                       // charges up in place
-    { id: 'yoru',    agent: 'Yoru',    ability: 'Blindside',     tint: '#4a7dff', windup: 900, hold: 450, fade: 1800,
+    { id: 'yoru',    agent: 'Yoru',    ability: 'Blindside',     tint: '#4a7dff', windup: 900, hold: 450, fade: 1800, field: '#2a4590', ray: '#86b6ff', core: '#f1f7ff',
       points: [[94, 86], [66, 18], [34, 72], [50, 50]] },                           // bounces off the walls
-    { id: 'skye',    agent: 'Skye',    ability: 'Guiding Light', tint: '#4be08a', windup: 550, hold: 400, fade: 1500,
+    { id: 'skye',    agent: 'Skye',    ability: 'Guiding Light', tint: '#4be08a', windup: 550, hold: 400, fade: 1500, field: '#2b7350', ray: '#a2ec86', core: '#fbffc4',
       points: [[-4, 35], [15, 52], [32, 28], [50, 50]] },                           // glides in
-    { id: 'kayo',    agent: 'KAY/O',   ability: 'FLASH/drive',   tint: '#2fd0ff', windup: 500, hold: 450, fade: 1700,
+    { id: 'kayo',    agent: 'KAY/O',   ability: 'FLASH/drive',   tint: '#2fd0ff', windup: 500, hold: 450, fade: 1700, field: '#2f6a67', ray: '#93e8d6', core: '#fff7a6',
       points: [[50, 108], [50, 50]] },                                              // thrown straight up
-    { id: 'hush',    agent: 'Hush',    ability: 'Flashbulb',     tint: '#f02fc0', windup: 850, hold: 400, fade: 1500,
+    { id: 'hush',    agent: 'Hush',    ability: 'Flashbulb',     tint: '#f02fc0', windup: 850, hold: 400, fade: 1500, field: '#6e1f5e', ray: '#ff78d8', core: '#ffeafb',
       points: [[96, 70], [80, 52], [68, 36], [56, 22], [30, 26], [34, 44], [50, 50]] },   // thrown one way, then steered back sharply
   ];
+
+  // The star of light left behind when a flash bursts: thin rays of uneven length, always the same ones, as an SVG path
+  // around 0,0 (longest ray: 100).
+  function starRays(count = 34) {
+    let d = '';
+    for (let i = 0; i < count; i++) {
+      const a = (i + .35 * Math.sin(i * 7.3)) / count * 2 * Math.PI, len = 26 + 74 * Math.pow(Math.abs(Math.sin(i * 2.4 + 1)), 1.6), w = .006 + .013 * Math.pow(Math.abs(Math.sin(i * 5.1)), 2);
+      const at = (angle, r) => (Math.cos(angle) * r).toFixed(2) + ' ' + (Math.sin(angle) * r).toFixed(2);
+      d += 'M0 0L' + at(a - w, len * .55) + 'L' + at(a, len) + 'L' + at(a + w, len * .55) + 'Z';
+    }
+    return d;
+  }
 
   // Counts per app for the Notifications card. Only app names and counts: never message text.
   function summarizeNotifications(items, maxRows = 3) {
@@ -512,7 +524,7 @@
     return out;
   }
 
-  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, starRays, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

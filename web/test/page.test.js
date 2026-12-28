@@ -2490,7 +2490,7 @@ test('the flash plays a sound once, only after the ring is full, and cleans up i
   assert.equal(await page.evaluate(() => window.__sounds), 1);
   await page.clock.runFor(6000);
   assert.equal(await page.evaluate(() => window.__sounds), 1);
-  assert.equal(await page.locator('.trail, .burst').count(), 0);
+  assert.equal(await page.locator('.trail, .star').count(), 0);
   assert.deepEqual(problems, []);
   await page.mouse.up();
   await context.close();

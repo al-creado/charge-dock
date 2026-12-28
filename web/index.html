@@ -310,7 +310,8 @@
   #orb[data-agent="kayo"] { border-radius: 6px; }
   #orb[data-agent="hush"] { width: 30px; height: 40px; border: 2px solid #2b0b2c; border-radius: 34% 34% 42% 42% / 26% 26% 34% 34%; background: linear-gradient(58deg, transparent 47%, #2b0b2c 47% 54%, transparent 54%), linear-gradient(-58deg, transparent 47%, #2b0b2c 47% 54%, transparent 54%), radial-gradient(circle, #fff 0 18%, var(--tint) 70%); }   /* a glowing glass in a dark cage */
   .trail { position: fixed; z-index: 98; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, var(--tint), transparent 70%); transform: translate(-50%, -50%); pointer-events: none; opacity: 0; }
-  .burst { position: fixed; left: 50%; top: 50%; z-index: 101; width: 20vmin; height: 20vmin; border: 1.2vmin solid var(--tint); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; }
+  .star { position: fixed; inset: 0; z-index: 99; overflow: hidden; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--field) 70%, var(--ray)) 0, var(--field) 60%); pointer-events: none; }
+  .star svg { position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; }
   #orb { position: fixed; left: 50%; top: 50%; z-index: 99; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, var(--tint, #fff) 72%, transparent 100%); box-shadow: 0 0 24px 8px var(--tint, #fff); transform: translate(-50%, -50%); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .colon, .page { animation: none; } .stage, .dock { transition: none; } }
 </style>
@@ -1172,12 +1173,18 @@
       orb.hidden = true;                      // 2. the orb pops...
       flash.style.transition = 'none';
       flash.style.opacity = '1';              // ...and the screen goes white once
-      if (flash.animate) {                     // a ring in the flash's colour spreads as the white fades
-        const r = document.createElement('i'); r.className = 'burst'; r.style.setProperty('--tint', f.tint); document.body.append(r);
-        r.animate([{ opacity: .9, transform: 'translate(-50%, -50%) scale(.2)' }, { opacity: 0, transform: 'translate(-50%, -50%) scale(9)' }], { duration: f.hold + f.fade * .6, easing: 'ease-out' });
-        setTimeout(() => r.remove(), f.hold + f.fade);
+      if (flash.animate) {                     // under the white: a star of light over the flash's own colour, seen as the white clears
+        const star = document.createElement('div'); star.className = 'star';
+        star.style.setProperty('--field', f.field); star.style.setProperty('--ray', f.ray);
+        star.innerHTML = '<svg viewBox="-100 -100 200 200"><defs><radialGradient id="rayFill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="62"><stop offset="0" stop-color="' + f.core + '"/><stop offset=".2" stop-color="' + f.ray + '"/><stop offset="1" stop-color="' + f.ray + '" stop-opacity="0"/></radialGradient>'
+          + '<radialGradient id="rayCore"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="' + f.core + '"/><stop offset="1" stop-color="' + f.ray + '" stop-opacity="0"/></radialGradient></defs><path d="' + DockLogic.starRays() + '" fill="url(#rayFill)" stroke="url(#rayFill)" stroke-width="1" stroke-opacity=".25" stroke-linejoin="round"/><circle r="13" fill="url(#rayCore)"/></svg>';
+        document.body.append(star);
+        const all = f.hold + f.fade;
+        star.animate([{ opacity: 1 }, { opacity: 1, offset: (f.hold + f.fade * .4) / all }, { opacity: 0 }], { duration: all, fill: 'forwards' });
+        star.firstChild.animate([{ transform: 'scale(.55) rotate(-3deg)' }, { transform: 'scale(1.1) rotate(3deg)' }], { duration: all, easing: 'ease-out', fill: 'forwards' });
+        setTimeout(() => star.remove(), all);
       }
-      setTimeout(() => { flash.style.transition = 'opacity ' + f.fade + 'ms ease-out'; flash.style.opacity = '0'; }, f.hold);
+      setTimeout(() => { flash.style.transition = 'opacity ' + Math.round(f.fade * .4) + 'ms ease-out'; flash.style.opacity = '0'; }, f.hold);
       setTimeout(() => { delete flash.dataset.agent; endEgg(); }, f.hold + f.fade);
     }, f.windup);
   }

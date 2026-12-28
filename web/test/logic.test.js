@@ -664,3 +664,11 @@ test('the limit is a thin tick at every setting, with the stretch still to charg
   assert.equal(meterDots(.27, null, true).some(d => d.kind === 'todo'), false, 'no limit, nothing marked');
   assert.equal(meterDots(.9, 80, true).some(d => d.kind === 'todo' || d.kind === 'limit'), false);
 });
+
+test('after the white, every flash fades through its own darker colour with a brighter star on it', () => {
+  for (const f of FLASHES) {
+    for (const c of [f.field, f.ray, f.core]) assert.match(c, /^#[0-9a-f]{6}$/, f.id);
+    assert.ok(luminance(f.field) < luminance(f.ray) && luminance(f.ray) < luminance(f.core), f.id);
+  }
+  assert.equal(new Set(FLASHES.map(f => f.field)).size, FLASHES.length);
+});
