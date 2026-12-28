@@ -74,3 +74,10 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] With access On, let the phone pause at its limit, then press **Charge to 100%** in the dock: the tile says "Asking your phone to charge to full…" and within a few seconds the phone resumes charging by itself and the dock says Charging, without you touching the notification. Check your phone's notification disappears. With access Off it pulls down the shade instead and the tile says to turn on Notifications in the app. Repeat once after installing an update, without touching the access setting.
 - [ ] Turn the access off again in Android's settings: nothing else in the dock changes.
 
+## Idle buttons, music, wake light and topping up
+- [ ] Leave the dock alone for 10 seconds: the buttons fade out and the cards fill the screen with the same margin all round. One tap brings the buttons back and does nothing else.
+- [ ] With notification access on, play music: a **Now playing** card appears. Play/pause, next and previous control your player. Stop the player and the card goes.
+- [ ] **This week** shows the weather for today and the days ahead when online.
+- [ ] Turn on **Wake light**, set an alarm 25 minutes ahead and leave the dock open: after 5 minutes the screen starts to brighten, warm from the bottom, and is fully bright when the alarm rings. Leave the dock: your normal brightness is back.
+- [ ] Turn on **Full by your alarm** with your phone's limit at 80% and an alarm in the morning: at night the battery card says "full by" and the time, and in the morning the phone is at or near 100%. If not, tell me the battery level when you woke up.
+- [ ] The **Notification access** button on the front page opens Charge Dock's own page, not the long list of apps.

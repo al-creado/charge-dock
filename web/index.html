@@ -52,6 +52,15 @@
   .dock { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--gap); padding-block: var(--top-inset) var(--gap); transition: opacity .6s, transform 2s; }
   .dock.dim { opacity: var(--dim-opacity); }
 
+  /* After a few seconds without a touch the buttons fade out and the cards take the whole screen, with the same margin all round. */
+  .dock, .bottom { transition: opacity .6s, transform 2s, padding .45s ease, gap .45s ease, height .45s ease; }
+  .dock.quiet { --bar-h: 0px; --edge: max(var(--gap), env(safe-area-inset-top, 0px)); padding-block: var(--edge); gap: 0; }
+  .dock.quiet .bottom { opacity: 0; pointer-events: none; visibility: hidden; }
+  :root[data-calm="true"] .dock, :root[data-calm="true"] .bottom { transition: none; }
+  .bottom .pill { background-color: var(--bg); }   /* stays readable over the wake light */
+  /* The wake light: a sunrise that comes up from the bottom of the screen, behind the dock. */
+  #dawn { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 5s linear; background: radial-gradient(120% 95% at 50% 108%, #ffd49a 0%, #ff9a4d 28%, #c2431f 55%, transparent 82%); }
+
   .stage { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); min-height: 0; }   /* the clock takes 60%, the tiles 40% */
   @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); } }
 
@@ -79,7 +88,7 @@
   .big { font-family: var(--dot); font-weight: var(--dot-weight); font-variation-settings: "ROND" 100; font-size: clamp(28px, 7.4vmin, 64px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .sub { color: var(--muted); font-size: clamp(12px, 2.3vmin, 17px); font-weight: 400; line-height: 1.4; }
 
-  .ring { --ring: clamp(48px, min(38cqw, 66cqh), 220px); width: var(--ring); aspect-ratio: 1; position: relative; flex: none; }
+  .ring { --ring: clamp(48px, min(36cqw, 76cqh), 220px); width: var(--ring); aspect-ratio: 1; position: relative; flex: none; }
   .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }   /* block: an inline svg left a gap under the circle, so the % sat lower than the ring's middle */
   .ring circle { fill: none; stroke-width: 7; }
   .ring .track { stroke: var(--surface-2); }
@@ -94,19 +103,34 @@
 
   .alarm .ampm, .alarm .big { white-space: nowrap; }
   #alarmTile[data-tappable] { cursor: pointer; }
-  .tiles .tile .alarm .big { font-size: clamp(22px, min(34cqh, 34cqw), 130px); }
-  .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 40cqw), 140px); }
+  .tiles .tile .alarm .big { font-size: clamp(22px, min(52cqh, 24cqw), 130px); }
+  .tiles .tile .details .big { font-size: clamp(26px, min(50cqh, 26cqw), 140px); }
   #tomorrowTile .details .big { font-size: clamp(24px, min(26cqh, 36cqw), 110px); }
   #tomorrowSub2 { white-space: pre-line; }
   #tomorrowTile .details .sub { font-size: clamp(11px, min(6.5cqh, 7cqw), 18px); line-height: 1.35; }
   .notif { display: flex; align-items: center; gap: calc(var(--gap) * 1.5); min-width: 0; }
   .notif-side { flex: 1; min-width: 0; }
   #notifRows { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: .45em; font-size: clamp(12px, min(8cqh, 4cqw), 20px); color: var(--fg); }
-  #notifRows li { display: flex; justify-content: space-between; gap: 1em; min-width: 0; }
+  #notifRows li { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-width: 0; }
   #notifRows li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #notifRows li b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); }
   #notifRows li.more { color: var(--muted); justify-content: flex-start; }
   #notifTile .sub { font-size: clamp(12px, min(8cqh, 4cqw), 20px); }
+  .media { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(6px, 5cqh, 18px); min-width: 0; }
+  .media .title { font-size: clamp(15px, min(15cqh, 9cqw), 34px); line-height: 1.2; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media .song { min-width: 0; }
+  .media .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tiles .tile .media .sub { font-size: clamp(12px, min(9cqh, 7cqw), 20px); }
+  .media .line { height: 3px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+  .media .line i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .media .keys { display: flex; justify-content: center; gap: clamp(8px, 5cqw, 28px); }
+  .media .keys button { width: clamp(34px, min(26cqh, 26cqw), 56px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: var(--fg); position: relative; }
+  .media .keys button::after { content: ""; position: absolute; inset: -5px; }
+  .media .keys svg { width: 52%; height: 52%; }
+  #mediaPlay { background: var(--accent); color: var(--on-accent); }
+  .week div .wx { display: inline-flex; align-items: center; justify-content: center; gap: .45em; color: var(--fg); font-size: .92em; white-space: nowrap; }
+  .week div .wx svg { width: 1.35em; height: 1.35em; color: var(--muted); flex: none; }
+  .week div .wx i { font-style: normal; color: var(--muted); }
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--gap) * .5); text-align: center; }
   .week div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: 12% 0; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: clamp(11px, 4cqw, 20px); letter-spacing: 0; }
   .week b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); font-size: clamp(18px, min(7.4cqw, 22cqh), 80px); line-height: 1; letter-spacing: 0; transform: translateX(.047em); color: var(--fg); opacity: .45; }
@@ -142,6 +166,12 @@
     .tiles .tile.tall > .week { gap: 3px; }
     .week b { font-size: 19px; }
   }
+  @container (min-height: 145px) {   /* room to spare: bigger numbers */
+    #tomorrowTile .details .big { font-size: clamp(30px, min(36cqh, 34cqw), 130px); }
+    #tomorrowTile .details .sub { font-size: clamp(12px, min(7.5cqh, 6.5cqw), 20px); }
+    #notifTile .notif > .big { font-size: clamp(40px, min(46cqh, 30cqw), 130px); }
+  }
+  @container (max-height: 125px) { .media { gap: 4px; } .media .keys button { width: 30px; } .media .title { font-size: 14px; } }
   @container (max-height: 130px) { #notifRows { gap: .15em; font-size: 12px; } }
   @container (max-height: 100px) {
     #tomorrowTile .details .big { font-size: 20px; }
@@ -156,6 +186,7 @@
   }
   /* Battery stacks its contents once their tile is no wider than 8:5, which the narrow landscape column is. */
   @container (max-aspect-ratio: 8/5) {
+    .alarm, .details { text-align: center; }   /* like the battery beside them */
     .batt { flex-direction: column; text-align: center; gap: 3cqmin; }
     .ring { --ring: clamp(44px, min(60cqw, 40cqh), 240px); }
     .tiles .batt .big { font-size: clamp(18px, min(13cqw, 14cqh), 90px); }
@@ -197,6 +228,7 @@
   .rows > .row + .row { border-top: 1px solid var(--line); }
   .row { padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 60px; }
   .rl { color: var(--fg); font-size: 16px; letter-spacing: 0; }
+  .rl small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.4; }
   .settings button:active { background-image: linear-gradient(rgba(128, 128, 128, .22), rgba(128, 128, 128, .22)); }
   .seg { display: flex; border: 1px solid var(--muted); border-radius: 20px; overflow: hidden; }
   .seg button { padding: 0 1em; height: 38px; font-size: 14px; font-weight: 500; color: var(--muted); }
@@ -307,6 +339,18 @@
       </section>
 
       <section class="page single" id="page2" hidden>
+        <div class="tile" id="mediaTile" hidden>
+          <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Now playing</div>
+          <div class="media">
+            <div class="song"><div class="title" id="mediaTitle"></div><div class="sub" id="mediaArtist"></div></div>
+            <div class="line" id="mediaLine"><i id="mediaFill"></i></div>
+            <div class="keys">
+              <button id="mediaPrev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 6v12M19 6v12L9 12z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+              <button id="mediaPlay" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="mediaPlayIcon" d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg></button>
+              <button id="mediaNext" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 6v12M5 6v12l10-6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+            </div>
+          </div>
+        </div>
         <div class="tile tall" id="weekTile">
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>This week</div>
           <div class="week" id="week"></div>
@@ -326,6 +370,7 @@
   </div>
 </div>
 
+<div id="dawn" aria-hidden="true"></div>
 <div id="flash" aria-hidden="true" style="opacity:0"></div>
 <div id="orb" aria-hidden="true" hidden></div>
 
@@ -391,6 +436,8 @@
     <div class="rows">
       <div class="row"><span class="rl">Charge limit</span>
         <div class="step"><button id="limitMinus" aria-label="Lower the charge limit">&minus;</button><output id="limitValue">Auto</output><button id="limitPlus" aria-label="Raise the charge limit">+</button></div></div>
+      <div class="row"><span class="rl">Full by your alarm<small>Holds at your limit, then tops up in time. Needs notification access and the dock open.</small></span>
+        <button class="switch" id="setFull" role="switch" aria-checked="false" aria-label="Full by your alarm"></button></div>
     </div>
     <h3 class="gt">Night and dimming</h3>
     <div class="rows">
@@ -404,11 +451,15 @@
         <div class="step"><button id="startMinus" aria-label="Start one hour earlier">&minus;</button><output id="startValue">22:00</output><button id="startPlus" aria-label="Start one hour later">+</button></div></div>
       <div class="row"><span class="rl">Dim until</span>
         <div class="step"><button id="endMinus" aria-label="End one hour earlier">&minus;</button><output id="endValue">07:00</output><button id="endPlus" aria-label="End one hour later">+</button></div></div>
+      <div class="row"><span class="rl">Wake light<small>Brightens slowly for 20 minutes before your alarm, while the dock is open.</small></span>
+        <button class="switch" id="setWake" role="switch" aria-checked="false" aria-label="Wake light"></button></div>
     </div>
     <h3 class="gt">Effects</h3>
     <div class="rows">
       <div class="row"><span class="rl">Turn down visual effects</span>
         <button class="switch" id="setReduce" role="switch" aria-checked="false" aria-label="Turn down visual effects"></button></div>
+      <div class="row"><span class="rl">Hide buttons when idle</span>
+        <button class="switch" id="setHide" role="switch" aria-checked="false" aria-label="Hide buttons when idle"></button></div>
     </div>
     <button id="resetSettings">Reset to defaults</button>
   </div>
@@ -432,6 +483,20 @@
   const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
 
   // ---- clock, date, week ----
+  const WX = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+    part: '<path d="M8 5V3.5M3.5 9.5H2M4.5 5.5l-1-1M11.6 5.9l1-1"/><path d="M4.9 11A3.5 3.5 0 1 1 11 8"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.5 1 3 3 0 0 0 .2 6z"/>',
+    cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.4 1.2 3.5 3.5 0 0 0 .5 6.8z"/>',
+    fog: '<path d="M4 8h16M6 12h14M4 16h12"/>',
+    rain: '<path d="M7 14.5h10.5a3.7 3.7 0 0 0 .4-7.4A5.8 5.8 0 0 0 6.7 8.2 3.2 3.2 0 0 0 7 14.5zM8.5 18l-.8 2M12.5 18l-.8 2M16.5 18l-.8 2"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>',
+    storm: '<path d="M7 14h10.5a3.7 3.7 0 0 0 .4-7.4A5.8 5.8 0 0 0 6.7 7.7 3.2 3.2 0 0 0 7 14zM12.5 14l-2 3.5h3l-2 3.5"/>',
+  };
+  const dayWeather = d => {
+    const w = typeof weather !== 'undefined' && weather && weather.days && weather.days[d.iso];
+    return w ? '<span class="wx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + DockLogic.weatherText(w.code) + '">' + WX[DockLogic.weatherIcon(w.code)] + '</svg>'
+      + '<span>' + DockLogic.formatTemperature(w.maxC, S.unit) + ' <i>' + DockLogic.formatTemperature(w.minC, S.unit) + '</i></span></span>' : '';
+  };
   function tick() {
     const n = new Date();
     const t = DockLogic.formatTime(n, S.hour12);
@@ -442,7 +507,7 @@
     if (key !== dayKey) {
       dayKey = key;
       $('week').innerHTML = DockLogic.weekStrip(n, S.weekStart).map(d =>
-        '<div class="' + d.state + '"><span class="wl">' + d.letter + '</span><span class="wn">' + d.name + '</span><b>' + pad(d.day) + '</b></div>').join('');
+        '<div class="' + d.state + '"><span class="wl">' + d.letter + '</span><span class="wn">' + d.name + '</span>' + dayWeather(d) + '<b>' + pad(d.day) + '</b></div>').join('');
     }
   }
 
@@ -465,12 +530,29 @@
   }
 
   // ---- dimming: the schedule decides, the Dim pill overrides until the next boundary ----
+  // The alarm being woken up for. Android moves on to the next alarm the moment this one rings, so it is remembered here.
+  let wakeFor = null, sentBrightness = -1;
+  function wakeNow() {
+    const now = Date.now(), next = alarmState === 'ready' ? alarmMs : null;
+    if (wakeFor !== null && now < wakeFor && next !== wakeFor) wakeFor = null;      // cancelled or moved before it rang
+    if (wakeFor !== null && DockLogic.wakeLevel(wakeFor, now) === 0) wakeFor = null;
+    if (wakeFor === null && DockLogic.wakeLevel(next, now) > 0) wakeFor = next;
+    return S.wakeLight ? DockLogic.wakeLevel(wakeFor, now) : 0;
+  }
+  function applyWake(level) {
+    $('dawn').style.opacity = String(level * .9);
+    const h = window.DockHost, want = level > 0 ? Math.max(.05, level) : -1;
+    if (h && typeof h.setBrightness === 'function' && Math.abs(want - sentBrightness) > .01) { sentBrightness = want; h.setBrightness(want); }
+  }
   function applyDimming() {
     const night = DockLogic.isNight(new Date(), S.dimStart, S.dimEnd);
     if (night !== lastNight) { lastNight = night; manual = null; }
     const dark = S.lightDim && roomDark;   // the room light sensor (from the app) says the room is dark
     if (dark !== lastDark) { lastDark = dark; manual = null; }
-    const dim = manual !== null ? manual : (S.autoDim && (night || dark));
+    const wake = manual === true ? 0 : wakeNow();      // pressing Dim turns the wake light off for this alarm
+    applyWake(wake);
+    const dim = manual !== null ? manual : (S.autoDim && (night || dark) && wake < 1);
+    $('dock').style.setProperty('--dim-opacity', wake > 0 ? String(S.dimLevel / 100 + (1 - S.dimLevel / 100) * wake) : '');
     $('dock').classList.toggle('dim', dim);
     paintTheme(DockLogic.resolveTheme(S.theme, systemDark, dim));
     $('dimText').textContent = dim ? 'Bright' : 'Dim'; $('dimBtn').setAttribute('aria-label', dim ? 'Bright' : 'Dim');
@@ -506,6 +588,9 @@
     if (document.activeElement !== $('customHex')) $('customHex').value = S.accent;
     $('setAuto').setAttribute('aria-checked', String(S.autoDim));
     $('setLight').setAttribute('aria-checked', String(S.lightDim));
+    $('setFull').setAttribute('aria-checked', String(S.fullByAlarm));
+    $('setWake').setAttribute('aria-checked', String(S.wakeLight));
+    $('setHide').setAttribute('aria-checked', String(S.hideButtons));
     $('limitValue').textContent = DockLogic.limitLabel(S.chargeLimit);
     if (typeof renderBattery === 'function') renderBattery();
     $('setReduce').setAttribute('aria-checked', String(S.reduceEffects));
@@ -517,7 +602,7 @@
     layoutCards();
     dayKey = ''; tick(); applyDimming(); if (typeof renderWeather === 'function') { renderWeather(); renderAlarm(); renderDetails(); }
   }
-  const change = fn => { fn(); saveSettings(); applySettings(); };
+  const change = fn => { fn(); saveSettings(); applySettings(); showButtons(); renderBattery(); };
 
   // ---- settings screen ----
   const settings = $('settings');
@@ -533,12 +618,12 @@
   settings.addEventListener('click', e => { const h = window.DockHost; if (e.target.closest && e.target.closest('button') && h && typeof h.haptic === 'function') h.haptic(); });
   $('settingsBtn').onclick = openSettings;
 
-  const CARD_TILES = { battery: 'battTile', alarm: 'alarmTile', notifications: 'notifTile', details: 'detailsTile', tomorrow: 'tomorrowTile', week: 'weekTile' };
+  const CARD_TILES = { battery: 'battTile', alarm: 'alarmTile', notifications: 'notifTile', details: 'detailsTile', tomorrow: 'tomorrowTile', media: 'mediaTile', week: 'weekTile' };
   const cardShown = id => !$(CARD_TILES[id]).hidden;
   // ---- arrange cards: drag a card (or use the arrow keys on it) to change the order; saved as you go ----
   const arrange = $('arrange');
-  const CARD_NAMES = { battery: 'Battery', alarm: 'Next alarm', notifications: 'Notifications', details: 'Battery details', tomorrow: 'Tomorrow', week: 'This week' };
-  const AWAY_WHY = { notifications: 'appears when you turn on notification access in the Charge Dock app', tomorrow: 'appears when you are online' };
+  const CARD_NAMES = { battery: 'Battery', alarm: 'Next alarm', notifications: 'Notifications', details: 'Battery details', tomorrow: 'Tomorrow', media: 'Now playing', week: 'This week' };
+  const AWAY_WHY = { notifications: 'appears when you turn on notification access in the Charge Dock app', tomorrow: 'appears when you are online', media: 'appears when music is playing and notification access is on' };
   const cardHaptic = () => { const h = window.DockHost; if (h && typeof h.haptic === 'function') h.haptic(); };
   const chips = {};
   for (const id of DockLogic.CARDS) {
@@ -616,6 +701,9 @@
     setLight: () => { S.lightDim = !S.lightDim; manual = null; },
     limitMinus: () => { const i = DockLogic.LIMIT_STEPS.indexOf(S.chargeLimit); S.chargeLimit = DockLogic.LIMIT_STEPS[Math.max(0, i - 1)]; },
     limitPlus: () => { const i = DockLogic.LIMIT_STEPS.indexOf(S.chargeLimit); S.chargeLimit = DockLogic.LIMIT_STEPS[Math.min(DockLogic.LIMIT_STEPS.length - 1, i + 1)]; },
+    setFull: () => { S.fullByAlarm = !S.fullByAlarm; },
+    setWake: () => { S.wakeLight = !S.wakeLight; },
+    setHide: () => { S.hideButtons = !S.hideButtons; },
     setReduce: () => { S.reduceEffects = !S.reduceEffects; },
     levelMinus: () => { S.dimLevel = Math.max(10, S.dimLevel - 10); },
     levelPlus: () => { S.dimLevel = Math.min(80, S.dimLevel + 10); },
@@ -731,6 +819,7 @@
   // The charge limit: from Settings, or learned from the phone holding below full (kept on this phone, never sent anywhere).
   let learnedLimit = null, fullThisTime = false, pressedForYou = false;
   try { const v = parseInt(localStorage.getItem('charge-dock-learned-limit'), 10); learnedLimit = Number.isInteger(v) ? v : null; } catch (e) {}
+  let pressedAt = 0;
   let notifAccess = null;      // whether the app has notification access; null until it says
   const canChargeToFull = () => !!(window.DockHost && typeof window.DockHost.chargeToFull === 'function');
   function renderBattery() {
@@ -743,7 +832,8 @@
     const limitShown = pluggedIn && Number.isFinite(level) && level >= 0 && limit !== null && !fullThisTime ? limit : null;   // only once there is a real reading
     const t = DockLogic.batteryText(level, charging, secsToFull, pluggedIn, source, speed, limitShown);
     const paused = pluggedIn && !charging && Number.isFinite(level) && level >= 0 && level < 1;   // the phone is holding below full
-    if (paused && fullThisTime) t.sub = pressedForYou ? 'Asking your phone to charge to full\u2026'
+    if (paused && !fullThisTime && topUpWanted()) t.sub = (t.sub ? t.sub + ' \u00b7 ' : '') + 'full by ' + clockText(alarmMs);
+    if (paused && fullThisTime) t.sub = pressedForYou ? (Date.now() - pressedAt > 60000 ? 'No answer from your phone yet. Try again' : 'Asking your phone to charge to full\u2026')
       : notifAccess === false ? 'For one tap, turn on Notifications in the app'      // why the shade opened instead
       : 'Tap "Charge to full this time" in the notification';
     const mark = $('ringLimit');
@@ -773,6 +863,7 @@
     // Tomorrow's tile only exists while there is a real forecast for it; without one Battery details fills the page.
     const t = weather && weather.tomorrow ? DockLogic.tomorrowText(weather.tomorrow, S.unit, S.hour12) : null;
     $('tomorrowTile').hidden = !t;
+    dayKey = ''; tick();      // This week shows the forecast too
     layoutCards();
     if (t) { $('tomorrowBig').textContent = t.big; $('tomorrowSub').textContent = t.sub; $('tomorrowSub2').textContent = t.sub2; $('tomorrowSub2').hidden = !t.sub2; }
   }
@@ -856,7 +947,23 @@
   // notification with a "Charge to full this time" button. If the app has been allowed to see notification buttons it presses
   // that button itself (the call returns true); otherwise it pulls the notification shade down for you to tap it (or opens the
   // battery settings). The dock stops showing the limit for this charge.
-  $('fullBtn').onclick = () => { pressedForYou = window.DockHost.chargeToFull() === true; fullThisTime = true; renderBattery(); };
+  $('fullBtn').onclick = () => { pressedForYou = window.DockHost.chargeToFull() === true; pressedAt = Date.now(); fullThisTime = true; renderBattery(); };
+
+  // ---- full by your alarm: stay at the limit overnight, then lift it just in time ----
+  const clockText = ms => { const f = DockLogic.formatTime(new Date(ms), S.hour12); return f.hh + ':' + f.mm + (f.suffix ? ' ' + f.suffix : ''); };
+  const canPress = () => !!(window.DockHost && typeof window.DockHost.pressChargeToFull === 'function') && notifAccess === true;
+  const topUpWanted = () => S.fullByAlarm && canPress() && alarmState === 'ready' && alarmMs > Date.now() && alarmMs - Date.now() < 16 * 3600000;
+  let lastTry = 0;
+  function topUp() {
+    const [level, charging, , pluggedIn] = lastBattery;
+    const paused = pluggedIn && !charging && level >= 0 && level < 1;
+    if (paused && pressedForYou && Date.now() - pressedAt > 60000 && !eggRunning) renderBattery();   // say so if the phone has not reacted
+    if (!paused || fullThisTime || !topUpWanted() || Date.now() < DockLogic.topUpAt(alarmMs, level)) return;
+    if (Date.now() - lastTry < 5 * 60000) return;            // not there yet? look again in five minutes
+    lastTry = Date.now();
+    if (window.DockHost.pressChargeToFull() === true) { pressedForYou = true; pressedAt = Date.now(); fullThisTime = true; if (!eggRunning) renderBattery(); }
+  }
+  setInterval(topUp, 15000);
 
   // ---- notifications: the app calls setNotificationAccess(bool) and setNotifications([{app, count}, ...]). Names and counts only,
   // never message text. The card is only there while the app has notification access. ----
@@ -881,6 +988,50 @@
     layoutCards();
   };
   renderNotifications([]);
+
+  // ---- now playing: the app calls setNowPlaying({ title, artist, playing, position, duration }) or null; times in ms ----
+  let song = null, songAt = 0;
+  const media = cmd => { const h = window.DockHost; if (h && typeof h.media === 'function') { h.media(cmd); cardHaptic(); } };
+  function renderSong() {
+    if (!song) return;
+    const at = song.position + (song.playing ? Date.now() - songAt : 0), known = song.duration > 0 && song.position >= 0;
+    $('mediaLine').style.visibility = known ? '' : 'hidden';
+    if (known) $('mediaFill').style.width = Math.min(100, at / song.duration * 100).toFixed(2) + '%';
+  }
+  window.setNowPlaying = s => {
+    song = s && typeof s.title === 'string' && s.title.trim() ? s : null;
+    songAt = Date.now();
+    $('mediaTile').hidden = !song;
+    if (song) {
+      $('mediaTitle').textContent = song.title;                    // textContent: titles are never treated as HTML
+      $('mediaArtist').textContent = song.artist || '';
+      $('mediaPlay').setAttribute('aria-label', song.playing ? 'Pause' : 'Play');
+      $('mediaPlayIcon').setAttribute('d', song.playing ? 'M8 5h3v14H8zM14 5h3v14h-3z' : 'M8 5v14l11-7z');
+      renderSong();
+    }
+    layoutCards();
+  };
+  $('mediaPrev').onclick = () => media('previous');
+  $('mediaPlay').onclick = () => media('toggle');
+  $('mediaNext').onclick = () => media('next');
+  setInterval(renderSong, 1000);
+
+  // ---- buttons fade out when nobody is touching the dock; the first tap only brings them back ----
+  const IDLE_MS = 10000;
+  let idleTimer = null, swallow = false;
+  function showButtons() {
+    $('dock').classList.remove('quiet');
+    clearTimeout(idleTimer);
+    if (S.hideButtons) idleTimer = setTimeout(goQuiet, IDLE_MS);
+  }
+  function goQuiet() {
+    if (!settings.hidden || !arrange.hidden || eggRunning) { showButtons(); return; }
+    if ($('dock').contains(document.activeElement)) document.activeElement.blur();
+    $('dock').classList.add('quiet');
+  }
+  document.addEventListener('pointerdown', () => { swallow = $('dock').classList.contains('quiet'); showButtons(); }, true);
+  document.addEventListener('click', e => { if (swallow && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } swallow = false; }, true);
+  document.addEventListener('keydown', showButtons, true);
 
   // ---- hidden: hold the battery tile for two seconds ----
   // The ring charges up to 100%, then one of the agents with a flash ability flashes the screen white, once, and everything returns.
@@ -972,6 +1123,7 @@
   }, 120000);
 
   applySettings();
+  showButtons();
   refreshWeather();
   setInterval(tick, 1000);
   setInterval(applyDimming, 5000);

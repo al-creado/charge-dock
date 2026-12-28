@@ -1024,17 +1024,19 @@ for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
     const { page, context } = await open({ width: w, height: h, time: DAY, net: NET_TOMORROW, init: hostStub });
     await page.waitForFunction(() => !document.getElementById('tomorrowTile').hidden);
     await page.evaluate(() => { window.setBattery(0.82, true, 2280, true, 'charger', 'rapid'); window.setNotificationAccess(true);
-      window.setNotifications([{ app: 'A very long application name indeed', count: 120 }, { app: 'Mail', count: 4 }, { app: 'Chat', count: 3 }, { app: 'News', count: 1 }, { app: 'Bank', count: 1 }]); });
+      window.setNotifications([{ app: 'A very long application name indeed', count: 120 }, { app: 'Mail', count: 4 }, { app: 'Chat', count: 3 }, { app: 'News', count: 1 }, { app: 'Bank', count: 1 }]); window.setNowPlaying({ title: 'A very long song title that goes on and on for ever', artist: 'An equally long list of artists', playing: true, position: 61000, duration: 180000 }); });
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('.dots button').count(), 4);
-    for (let i = 0; i < 4; i++) {
+    for (let k = 0; k < 8; k++) {
+      const i = k % 4;
+      if (k === 4) { await page.clock.runFor(11000); await page.waitForTimeout(600); assert.equal(await page.evaluate(() => document.getElementById('dock').classList.contains('quiet')), true); }
       await page.evaluate(n => document.querySelector(`.dots [data-page="${n}"]`).click(), i);
       await settled(page);
       const bad = await page.evaluate(() => [...document.querySelectorAll('.page:not([hidden]) .tile')].flatMap(t => {
         const T = t.getBoundingClientRect();
-        return [...t.querySelectorAll('.big, .sub, li, .ring, .week > div')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < T.top || r.bottom > T.bottom + .5 || r.left < T.left || r.right > T.right + .5); }).map(e => t.id + ' ' + (e.id || e.className || e.tagName));
+        return [...t.querySelectorAll('.big, .sub, li, .ring, .week > div, .wx, .keys button, .title')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < T.top || r.bottom > T.bottom + .5 || r.left < T.left || r.right > T.right + .5); }).map(e => t.id + ' ' + (e.id || e.className || e.tagName));
       }));
-      assert.deepEqual(bad, [], 'page ' + (i + 1));
+      assert.deepEqual(bad, [], 'page ' + (i + 1) + (k > 3 ? ', buttons hidden' : ''));
     }
     await context.close();
   });
@@ -1070,10 +1072,10 @@ for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
   test(`card names fit their boxes in Arrange cards at ${w}x${h}`, async () => {
     const { page, context } = await open({ width: w, height: h, time: DAY, net: NET_TOMORROW, init: hostStub });
     await page.waitForFunction(() => !document.getElementById('tomorrowTile').hidden);
-    await page.evaluate(() => window.setNotificationAccess(true));
+    await page.evaluate(() => { window.setNotificationAccess(true); window.setNowPlaying({ title: 'x', artist: '', playing: true, position: 0, duration: 9 }); });
     await openArrange(page);
     const over = await page.evaluate(() => [...document.querySelectorAll('.chip')].filter(c => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().right > c.getBoundingClientRect().right - 4; }).map(c => c.dataset.card));
-    assert.equal(await page.locator('.chip').count(), 6);
+    assert.equal(await page.locator('.chip').count(), 7);
     assert.deepEqual(over, []);
     await context.close();
   });
@@ -1252,7 +1254,7 @@ test('with internet it shows the temperature for the rough location', async () =
   const { page, context, weatherRequests } = await open({ time: DAY, net: NET });
   await waitForTemp(page, '18° · Mostly clear · Delhi');
   assert.ok(weatherRequests.some(u => u.startsWith('https://get.geojs.io/')), 'asked for a rough location');
-  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=2&timezone=auto'));
+  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto'));
   assert.equal(await page.evaluate(() => !!document.getElementById('temp').closest('.tile.clock')), true, 'on the clock tile');
   await context.close();
 });
@@ -1800,7 +1802,7 @@ test('the forecast request also asks for tomorrow', async () => {
   await waitForTemp(page);
   const req = weatherRequests.find(u => /api\.open-meteo\.com/.test(u));
   assert.match(req, /daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset/);
-  assert.match(req, /forecast_days=2/);
+  assert.match(req, /forecast_days=7/);
   await context.close();
 });
 
@@ -1915,14 +1917,14 @@ test('Settings is a grouped list with a back arrow in the top bar', async () => 
 test('every Settings control is in a group, and the groups hold what you expect', async () => {
   const { page, context } = await open({ time: DAY });
   await page.click('#settingsBtn');
-  const groups = await page.evaluate(() => [...document.querySelectorAll('#settings .rows')].map(g => [...g.querySelectorAll('.rl')].map(r => r.textContent)));
+  const groups = await page.evaluate(() => [...document.querySelectorAll('#settings .rows')].map(g => [...g.querySelectorAll('.rl')].map(r => r.firstChild.textContent)));
   assert.deepEqual(groups, [
     ['Clock font', 'Theme', 'Accent colour'],
     ['Arrange cards'],
     ['Time format', 'Week starts on', 'Temperature', 'Weather city'],
-    ['Charge limit'],
-    ['Auto-dim at night', 'Dim in a dark room', 'Dim brightness', 'Dim from', 'Dim until'],
-    ['Turn down visual effects'],
+    ['Charge limit', 'Full by your alarm'],
+    ['Auto-dim at night', 'Dim in a dark room', 'Dim brightness', 'Dim from', 'Dim until', 'Wake light'],
+    ['Turn down visual effects', 'Hide buttons when idle'],
   ]);
   await context.close();
 });
@@ -2229,6 +2231,156 @@ test('with notification access off, Charge to 100% says how to make it one tap, 
     assert.ok(r, `fits at ${width}x${height}`);
     await page.evaluate(() => { window.setNotificationAccess(true); window.setBattery(0.8, false, -1, true, 'charger', ''); });
     assert.match(await page.textContent('#battSub'), /in the notification/);
+    await context.close();
+  }
+});
+
+// ---- buttons fade out when idle ----
+const isQuiet = page => page.evaluate(() => document.getElementById('dock').classList.contains('quiet'));
+for (const [w, h] of [[915, 412], [412, 915]]) {
+  test(`after 10 idle seconds the buttons go and the cards fill the screen evenly at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY });
+    const before = await page.locator('#stage').boundingBox();
+    await page.clock.runFor(9000);
+    assert.equal(await isQuiet(page), false);
+    await page.clock.runFor(1500);
+    assert.equal(await isQuiet(page), true);
+    await page.waitForTimeout(600);
+    const after = await page.locator('#stage').boundingBox();
+    assert.ok(after.height > before.height + 90, `${before.height} to ${after.height}`);
+    const m = [after.y, h - after.y - after.height, after.x, w - after.x - after.width];
+    assert.ok(Math.max(...m) - Math.min(...m) <= 1, 'same margin on every side: ' + m);
+    assert.equal(await page.isVisible('#settingsBtn'), false);
+    await page.locator('.tile.clock').click();
+    assert.equal(await isQuiet(page), false, 'a tap brings them back');
+    assert.equal(await page.getAttribute('#redBtn', 'aria-pressed'), 'false', 'and does nothing else');
+    await page.locator('.tile.clock').click();
+    assert.equal(await page.getAttribute('#redBtn', 'aria-pressed'), 'true', 'the next tap works as usual');
+    await context.close();
+  });
+}
+
+test('buttons stay while Settings or Arrange cards is open, and always when the switch is off', async () => {
+  const { page, context } = await open({ time: DAY });
+  await page.click('#settingsBtn');
+  await page.clock.runFor(30000);
+  assert.equal(await isQuiet(page), false);
+  await page.click('#setHide');
+  await page.click('#settingsClose');
+  await page.clock.runFor(60000);
+  assert.equal(await isQuiet(page), false);
+  assert.equal(await page.isVisible('#settingsBtn'), true);
+  await context.close();
+});
+
+// ---- now playing ----
+const mediaHost = () => { window.__media = []; window.DockHost = { exit() {}, openClock() {}, media(c) { window.__media.push(c); } }; };
+test('Now playing shows the song, follows its progress, has working buttons, and goes when the music does', async () => {
+  const { page, context, problems } = await open({ time: DAY, init: mediaHost });
+  assert.equal(await page.isVisible('#mediaTile'), false);
+  await page.evaluate(() => window.setNowPlaying({ title: '<i>Song</i>', artist: 'Band', playing: true, position: 30000, duration: 120000 }));
+  await page.evaluate(() => { const p = document.getElementById('mediaTile').closest('.page'); document.querySelector(`.dots [data-page="${p.id.slice(4)}"]`).click(); });
+  assert.equal(await page.textContent('#mediaTitle'), '<i>Song</i>');
+  const width = () => page.evaluate(() => parseFloat(document.getElementById('mediaFill').style.width));
+  assert.equal(Math.round(await width()), 25);
+  await page.clock.runFor(6000);
+  assert.ok(await width() >= 29, 'moves on: ' + await width());
+  for (const id of ['mediaPrev', 'mediaPlay', 'mediaNext']) await page.click('#' + id);
+  assert.deepEqual(await page.evaluate(() => window.__media), ['previous', 'toggle', 'next']);
+  await page.evaluate(() => window.setNowPlaying({ title: 'Song', artist: '', playing: false, position: -1, duration: -1 }));
+  assert.equal(await page.getAttribute('#mediaPlay', 'aria-label'), 'Play');
+  await page.evaluate(() => window.setNowPlaying(null));
+  assert.equal(await page.isVisible('#mediaTile'), false);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+// ---- This week with weather ----
+test('This week shows the forecast for today and the days ahead, in the chosen unit', async () => {
+  const net = { ...NET, forecast: { current: { temperature_2m: 18, weather_code: 1 }, daily: { time: ['2026-11-17', '2026-11-18'], weather_code: [1, 61], temperature_2m_max: [22, 10], temperature_2m_min: [14, 5] } } };
+  const { page, context } = await open({ time: DAY, net });
+  await waitForTemp(page);
+  const cells = () => page.evaluate(() => [...document.querySelectorAll('#week > div')].map(d => { const w = d.querySelector('.wx'); return w ? w.querySelector('svg').getAttribute('aria-label') + ' ' + w.textContent : ''; }));
+  assert.deepEqual(await cells(), ['', 'Mostly clear 22\u00b0 14\u00b0', 'Rain 10\u00b0 5\u00b0', '', '', '', '']);
+  await page.click('#settingsBtn'); await page.click('#settings [data-unit="F"], #settings button:text-is("\u00b0F")');
+  assert.equal((await cells())[2], 'Rain 50\u00b0 41\u00b0');
+  await context.close();
+});
+
+// ---- full by your alarm ----
+const nightHost = () => { window.__presses = 0; window.__works = true; window.__opened = 0; window.DockHost = { exit() {}, openClock() {}, chargeToFull() { window.__opened++; return false; }, pressChargeToFull() { window.__presses++; return window.__works; } }; };
+test('Full by your alarm waits at the limit, lifts it 65 minutes before, once, and never opens anything', async () => {
+  const { page, context } = await open({ time: new Date(2026, 10, 17, 5, 0), settings: { fullByAlarm: true, chargeLimit: 80 }, init: nightHost });
+  await page.evaluate(() => { window.setNotificationAccess(true); window.setNextAlarm(new Date(2026, 10, 17, 6, 30).getTime()); window.setBattery(.8, false, -1, true, 'ac', ''); });
+  assert.match(await page.textContent('#battSub'), /full by 06:30/);
+  await page.clock.runFor(20 * 60000);
+  assert.equal(await page.evaluate(() => window.__presses), 0, '05:20 is too early');
+  await page.clock.runFor(6 * 60000);
+  assert.equal(await page.evaluate(() => window.__presses), 1, 'pressed at 05:25');
+  assert.match(await page.textContent('#battSub'), /No answer|Asking/);
+  await page.evaluate(() => window.setBattery(.81, true, 1800, true, 'ac', ''));
+  await page.clock.runFor(10 * 60000);
+  assert.equal(await page.evaluate(() => window.__presses), 1);
+  assert.equal(await page.evaluate(() => window.__opened), 0);
+  await context.close();
+});
+
+test('Full by your alarm tries again every five minutes if the button is not there, and stays out of it when off or without access', async () => {
+  for (const [on, access, least, most] of [[true, true, 2, 4], [false, true, 0, 0], [true, false, 0, 0]]) {
+    const { page, context } = await open({ time: new Date(2026, 10, 17, 5, 30), settings: { fullByAlarm: on, chargeLimit: 80 }, init: nightHost });
+    await page.evaluate(a => { window.__works = false; window.setNotificationAccess(a); window.setNextAlarm(new Date(2026, 10, 17, 6, 30).getTime()); window.setBattery(.8, false, -1, true, 'ac', ''); }, access);
+    await page.clock.runFor(14 * 60000);
+    const n = await page.evaluate(() => window.__presses);
+    assert.ok(n >= least && n <= most, `${on}/${access}: ${n}`);
+    await context.close();
+  }
+});
+
+test('if the phone does not react to Charge to 100%, the card says so after a minute', async () => {
+  const { page, context } = await open({ time: DAY, init: limitHost });
+  await page.evaluate(() => { window.__auto = true; window.setBattery(.8, false, -1, true, 'ac', ''); });
+  await page.click('#fullBtn');
+  assert.match(await page.textContent('#battSub'), /Asking your phone/);
+  await page.clock.runFor(80000);
+  assert.match(await page.textContent('#battSub'), /No answer from your phone yet/);
+  await context.close();
+});
+
+// ---- wake light ----
+const lightHost = () => { window.__light = []; window.DockHost = { exit() {}, openClock() {}, setBrightness(l) { window.__light.push(l); } }; };
+test('the wake light rises before the alarm, survives the alarm ringing, and hands brightness back', async () => {
+  const { page, context } = await open({ time: new Date(2026, 10, 17, 6, 0), settings: { wakeLight: true }, init: lightHost });
+  await page.evaluate(() => window.setNextAlarm(new Date(2026, 10, 17, 6, 30).getTime()));
+  const st = () => page.evaluate(() => ({ dawn: +document.getElementById('dawn').style.opacity, last: window.__light.at(-1), dim: document.getElementById('dock').classList.contains('dim') }));
+  await page.clock.runFor(8 * 60000);
+  assert.deepEqual(await st(), { dawn: 0, last: undefined, dim: true });
+  await page.clock.runFor(12 * 60000);
+  const mid = await st();
+  assert.ok(mid.dawn > .4 && mid.dawn < .5 && mid.last > .45 && mid.last < .55, JSON.stringify(mid));
+  await page.clock.runFor(10 * 60000 + 6000);
+  await page.evaluate(() => window.setNextAlarm(new Date(2026, 10, 18, 6, 30).getTime()));   // it rang: Android moves on to tomorrow's
+  await page.clock.runFor(10000);
+  let s = await st();
+  assert.equal(s.last, 1); assert.equal(s.dim, false);
+  await page.clock.runFor(11 * 60000);
+  s = await st();
+  assert.equal(s.last, -1); assert.equal(s.dawn, 0);
+  await context.close();
+});
+
+test('the wake light stops if the alarm is cancelled or Dim is pressed, and is off unless turned on', async () => {
+  for (const how of ['cancel', 'dim', 'off']) {
+    const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 0), settings: { wakeLight: how !== 'off' }, init: lightHost });
+    await page.evaluate(() => window.setNextAlarm(new Date(2026, 10, 17, 12, 10).getTime()));
+    await page.clock.runFor(6000);
+    const last = () => page.evaluate(() => window.__light.at(-1));
+    if (how === 'off') assert.equal(await last(), undefined);
+    else {
+      assert.ok(await last() > .4);
+      if (how === 'cancel') await page.evaluate(() => window.setNextAlarm(null)); else await page.click('#dimBtn');
+      await page.clock.runFor(6000);
+      assert.equal(await last(), -1, how);
+    }
     await context.close();
   }
 });

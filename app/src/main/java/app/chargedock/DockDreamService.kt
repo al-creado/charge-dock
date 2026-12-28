@@ -20,6 +20,7 @@ class DockDreamService : DreamService() {
     private var alarm: AlarmFeed? = null
     private var light: LightFeed? = null
     private var notifications: NotificationFeed? = null
+    private var media: MediaFeed? = null
     private var layout: OrientationLayout? = null
     private var tilt: OrientationEventListener? = null
     private var lastAngle = 0
@@ -36,12 +37,14 @@ class DockDreamService : DreamService() {
         }
         val view = DockWebViewFactory.create(
             this,
-            onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded(); notifications?.onPageLoaded() },
+            onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded(); notifications?.onPageLoaded(); media?.onPageLoaded() },
             onExit = { finish() },
             onHaptic = { webView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
             tryChargeToFull = { ChargeToFullHub.press() },
             onChargeToFullFallback = { if (!NotificationShade.expand(this) && BatterySettings.open(this)) finish() },   // the shade opens over the screen saver; only the settings page ends it
             onOpenClock = { if (ClockApp.open(this)) finish() },   // the Clock app takes the screen, so the screen saver ends
+            onMedia = { media?.command(it) },
+            onBrightness = { level -> window?.let { w -> w.attributes = w.attributes.apply { screenBrightness = level } } },
             onRenderGone = { finish() },
         )
         webView = view
@@ -49,6 +52,7 @@ class DockDreamService : DreamService() {
         alarm = AlarmFeed(this, view)
         light = LightFeed(this, view)
         notifications = NotificationFeed(this, view)
+        media = MediaFeed(this, view)
         // Turn the dock to match how the phone is actually held, whatever orientation Android gave the window.
         val holder = OrientationLayout(this).also { it.setContent(view) }
         layout = holder
@@ -98,6 +102,7 @@ class DockDreamService : DreamService() {
         alarm?.start()
         light?.start()
         notifications?.start()
+        media?.start()
         tilt?.takeIf { it.canDetectOrientation() }?.enable()
     }
 
@@ -107,6 +112,7 @@ class DockDreamService : DreamService() {
         alarm?.stop()
         light?.stop()
         notifications?.stop()
+        media?.stop()
         super.onDreamingStopped()
     }
 
@@ -120,6 +126,7 @@ class DockDreamService : DreamService() {
         alarm = null
         light = null
         notifications = null
+        media = null
         super.onDetachedFromWindow()
     }
 }

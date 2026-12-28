@@ -40,7 +40,10 @@
   ol { list-style: none; padding: 0; display: grid; gap: 12px; counter-reset: step; }
   ol li { counter-increment: step; display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: center; font-size: 16px; line-height: 1.4; }
   ol li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); color: var(--accent); font-size: 14px; font-weight: 500; }
-  .card p { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .card p, .card ul { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .card ul { padding-left: 1.2em; display: grid; gap: 4px; }
+  .card ul b { color: var(--fg); font-weight: 500; }
+  .card p.fine { font-size: 13px; }
   .secondary { background: var(--surface-2); color: var(--fg); }
   .secondary { background-color: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); }
   /* A Material 3 switch: an outlined track with a small thumb when off; a filled track with a bigger thumb when on. */
@@ -52,6 +55,7 @@
   #chargeStatus[data-state="on"] { color: var(--good); border-color: var(--good); }
   #chargeStatus[data-state="off"] { color: var(--muted); }
   #chargeCard b { color: var(--fg); font-weight: 500; }
+  #chargeStatus:empty { display: none; }
   .tip { color: var(--muted); font-size: 14px; letter-spacing: 0; text-align: center; line-height: 1.5; padding-block: 4px; }
 </style>
 </head>
@@ -76,13 +80,18 @@
 
   <section class="card" id="lockCard" hidden>
     <div class="card-head"><h2>Lock screen</h2><button class="switch" id="keepLock" role="switch" aria-checked="false" aria-label="Keep the dock over the lock screen"></button></div>
-    <p>Keep the dock over the lock screen while it is open. Wake the phone and you see the dock; swipe up to leave it, then unlock as usual. Your phone stays locked.</p>
+    <p>The dock stays over the lock screen while it is open, so waking the phone shows the dock first. Swipe up, then unlock as usual. Your phone stays locked.</p>
   </section>
 
   <section class="card" id="chargeCard" hidden>
-    <div class="card-head"><h2>Notifications</h2><span id="chargeStatus" data-state="unknown">&hellip;</span></div>
-    <p>Optional. Notification access does two things: the dock gets a <b>Notifications</b> card with how many each app has waiting, and the <b>Charge to 100%</b> button can press your phone's own "Charge to full this time" button for you.</p>
-    <p>Android then shows the app each notification as it arrives. The app looks only at which app it came from and the labels of notification buttons. It never reads your messages or notification text, and it stores and sends nothing. Without access there is no such card, and the button shows your phone's notification for you to tap.</p>
+    <div class="card-head"><h2>Notifications</h2><span id="chargeStatus" data-state="unknown"></span></div>
+    <p>Optional. Turning on notification access adds:</p>
+    <ul>
+      <li>a <b>Notifications</b> card with how many each app has waiting</li>
+      <li>a <b>Now playing</b> card with play, pause and skip</li>
+      <li>one-tap <b>Charge to 100%</b>, which presses your phone's own "Charge to full this time" button</li>
+    </ul>
+    <p class="fine">The app looks only at which app a notification came from, the labels of notification buttons, and the title, artist and progress of what is playing. It never reads your messages or notification text, and it stores and sends nothing. Without access the dock simply leaves these out.</p>
     <button class="secondary" id="notifAccess">Notification access</button>
   </section>
 

@@ -21,12 +21,12 @@ const weatherRoutes = async context => {
     const url = route.request().url();
     const body = /geojs/.test(url)
       ? { latitude: '38.72', longitude: '-9.14', city: 'Lisbon' }
-      : { current: { temperature_2m: 21.4, weather_code: 0 }, daily: { weather_code: [0, 2], temperature_2m_max: [22, 24], temperature_2m_min: [14, 17], precipitation_probability_max: [5, 40], sunrise: ['2026-11-30T07:24', '2026-12-01T07:25'], sunset: ['2026-11-30T17:21', '2026-12-01T17:20'] } };
+      : { current: { temperature_2m: 21.4, weather_code: 0 }, daily: { time: [30, 1, 2, 3, 4, 5, 6].map((d, i) => (i ? '2026-12-0' : '2026-11-') + d), weather_code: [0, 2, 3, 61, 2, 1, 0], temperature_2m_max: [22, 24, 21, 18, 19, 20, 22], temperature_2m_min: [14, 17, 13, 11, 10, 11, 12], precipitation_probability_max: [5, 40], sunrise: ['2026-11-30T07:24', '2026-12-01T07:25'], sunset: ['2026-11-30T17:21', '2026-12-01T17:20'] } };
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   });
 };
 
-async function openDock(browser, { width, height, scale, settings = {}, page: pageIndex = 0 }) {
+async function openDock(browser, { width, height, scale, settings = {}, page: pageIndex = 0, media = false }) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' });
   await weatherRoutes(context);
   await context.addInitScript(s => { try { localStorage.setItem('charge-dock-settings', JSON.stringify(s)); } catch (e) {} Math.random = () => 0.5; }, { autoDim: false, ...settings });
@@ -40,6 +40,7 @@ async function openDock(browser, { width, height, scale, settings = {}, page: pa
     window.setBatteryDetails(31.2, 4210, 2);
   });
   await page.clock.runFor(2500);   // let the weather line arrive and the page settle
+  if (media) await page.evaluate(() => window.setNowPlaying({ title: 'Evening Tides', artist: 'The Lanterns', playing: true, position: 74000, duration: 212000 }));   // a made-up song
   if (pageIndex) await page.click(`.dots [data-page="${pageIndex}"]`);
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
   await page.clock.runFor(400);
@@ -48,6 +49,7 @@ async function openDock(browser, { width, height, scale, settings = {}, page: pa
 
 async function shot(browser, file, opts, after) {
   const { page, context } = await openDock(browser, opts);
+  if (!after) { await page.clock.runFor(11000); await page.waitForTimeout(700); }   // the usual look: the buttons have faded out
   if (after) await after(page);
   const target = path.join(OUT, file);
   await page.screenshot({ path: target });
@@ -81,7 +83,7 @@ const iconSvg = size => {
   // ---- phone screenshots: 1080 x 2160 (2:1 is the tallest Play accepts) ----
   const portrait = { width: 360, height: 720, scale: 3 };
   await shot(browser, 'screenshots/1-clock-battery-alarm.png', portrait);
-  await shot(browser, 'screenshots/2-battery-details.png', { ...portrait, page: 1 });
+  await shot(browser, 'screenshots/2-tomorrow-now-playing.png', { ...portrait, page: 1, media: true, settings: { cards: ['battery', 'alarm', 'tomorrow', 'media', 'details', 'notifications', 'week'] } });
   await shot(browser, 'screenshots/3-this-week.png', { ...portrait, page: 2 });
   await shot(browser, 'screenshots/4-night-mode.png', { ...portrait, settings: { red: true } });
   await shot(browser, 'screenshots/5-night-mode-your-colour.png', { ...portrait, settings: { red: true, accent: '#3399ff' } });

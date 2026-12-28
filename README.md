@@ -32,7 +32,7 @@ Preview keeps the screen on while it is showing.
 
 ## Permissions
 
-Internet (for the weather line) and Expand status bar (an ordinary permission with no prompt, used only by the Charge to 100% button to pull the notification shade down). Notification access is optional and off until you turn it on: it gives the dock a Notifications card (how many each app has waiting) and lets the Charge to 100% button press your phone's own button for you. The app looks only at which app posted a notification and the labels of its buttons, never at titles or message text, and stores and sends nothing. No list of your apps, no storage.
+Internet (for the weather line) and Expand status bar (an ordinary permission with no prompt, used only by the Charge to 100% button to pull the notification shade down). Notification access is optional and off until you turn it on: it gives the dock a Notifications card (how many each app has waiting) and a Now playing card, and lets the Charge to 100% button press your phone's own button for you. The app looks only at which app posted a notification, the labels of its buttons, and the title, artist and progress of what is playing, never at notification titles or message text, and stores and sends nothing. No list of your apps, no storage.
 
 ## Keeping the dock over the lock screen
 
@@ -46,6 +46,26 @@ Nothing is unlocked by this. The screen saver already shows over the lock screen
 In Settings, **Arrange cards** shows the pages. Drag a card to where you want it; the order is saved as you go and **Reset** puts
 the usual one back. Two cards share a page and This week has one to itself. Cards with nothing to show (Tomorrow when offline,
 Notifications without access) are left out and return to their place later.
+
+## Buttons that get out of the way
+
+After 10 seconds without a touch the bottom buttons fade out and the cards fill the screen. The first tap only brings the
+buttons back. Turn this off in Settings, **Hide buttons when idle**.
+
+## Before your alarm
+
+Both are off until you turn them on in Settings, and both need the dock to be on screen (the screen saver counts).
+
+- **Wake light**: for the 20 minutes before your next alarm the screen brightens slowly like a sunrise, stays bright for 10
+  minutes after it, then hands the brightness back to the phone. Pressing **Dim** turns it off for that alarm.
+- **Full by your alarm**: the phone waits at its charge limit overnight, and the dock presses the phone's own "Charge to full
+  this time" button in time to be full by the alarm (about 65 minutes before, from 80%). It needs notification access. If the
+  button is not there it looks again every five minutes, and it never opens anything on screen.
+
+## Now playing
+
+With notification access on, a card shows the song and artist, how far along it is, and previous, play/pause and next. It is
+only there while something is playing or paused.
 
 ## Tomorrow, dark rooms and the Clock app
 

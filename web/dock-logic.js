@@ -9,6 +9,7 @@
   const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   // Seven days for the week that contains `now`. weekStart: 1 = Monday first (default), 0 = Sunday first.
+  const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function weekStrip(now, weekStart = 1) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const first = new Date(today);
@@ -17,7 +18,7 @@
       const d = new Date(first);
       d.setDate(first.getDate() + i);
       const state = d.getTime() === today.getTime() ? 'today' : (d < today ? 'past' : 'future');
-      return { letter: DAY_LETTERS[d.getDay()], name: DAY_NAMES[d.getDay()], day: d.getDate(), state };
+      return { iso: isoDay(d), letter: DAY_LETTERS[d.getDay()], name: DAY_NAMES[d.getDay()], day: d.getDate(), state };
     });
   }
 
@@ -193,7 +194,7 @@
   }
 
   // ---- cards: the order is the user's; pages are built from it ----
-  const CARDS = ['battery', 'alarm', 'notifications', 'details', 'tomorrow', 'week'];
+  const CARDS = ['battery', 'alarm', 'notifications', 'details', 'tomorrow', 'media', 'week'];
   const FULL_PAGE = ['week'];   // these take a page to themselves; the others share, two to a page
 
   // Any stored value to a complete order: unknown and repeated cards dropped, missing ones put back after the card that
@@ -246,7 +247,7 @@
   }
 
   const inRange = (v, max) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
-  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=2&timezone=auto';
+  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto';
   const geocodeUrl = name => 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=en&format=json';
 
   // Tomorrow is the second day of the daily lists. Anything missing or odd means no tomorrow, never a half-filled one.
@@ -263,8 +264,46 @@
     if (!(c && Number.isFinite(c.temperature_2m) && Number.isFinite(c.weather_code))) return null;
     const out = { tempC: c.temperature_2m, code: c.weather_code };
     const tomorrow = parseTomorrow(json.daily);
-    return tomorrow ? { ...out, tomorrow } : out;
+    const days = parseDays(json.daily);
+    return { ...out, ...(tomorrow && { tomorrow }), ...(days && { days }) };
   }
+  // The coming days by date, for This week: { '2026-11-18': { maxC, minC, code } }. Days with gaps are left out.
+  function parseDays(daily) {
+    if (!daily || !Array.isArray(daily.time)) return null;
+    const at = (list, i) => (Array.isArray(list) ? list[i] : undefined), days = {};
+    daily.time.forEach((date, i) => {
+      const maxC = at(daily.temperature_2m_max, i), minC = at(daily.temperature_2m_min, i), code = at(daily.weather_code, i);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && [maxC, minC, code].every(Number.isFinite)) days[date] = { maxC, minC, code };
+    });
+    return Object.keys(days).length ? days : null;
+  }
+  // Which small picture goes with a weather code.
+  function weatherIcon(code) {
+    if (code <= 1) return 'sun';
+    if (code === 2) return 'part';
+    if (code === 3) return 'cloud';
+    if (code === 45 || code === 48) return 'fog';
+    if (code >= 95) return 'storm';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+    return code >= 51 ? 'rain' : 'cloud';
+  }
+
+  // ---- things that happen before the alarm ----
+  const WAKE_MINUTES = 20, WAKE_HOLD = 10;
+  // The wake light: 0 until 20 minutes before the alarm, rising to 1 at the alarm, and staying there for 10 minutes.
+  function wakeLevel(alarmMs, nowMs) {
+    if (!Number.isFinite(alarmMs)) return 0;
+    const mins = (nowMs - alarmMs) / 60000;
+    if (mins < -WAKE_MINUTES || mins >= WAKE_HOLD) return 0;
+    return Math.min(1, 1 + mins / WAKE_MINUTES);
+  }
+  // When to lift the charge limit so the phone is full by the alarm. The last stretch is slow, so allow 2.5 minutes for each
+  // percent and 15 to spare: from 80% that is 65 minutes before.
+  function topUpAt(alarmMs, level) {
+    if (!Number.isFinite(alarmMs) || !Number.isFinite(level) || level < 0 || level >= 1) return null;
+    return alarmMs - (Math.round((1 - level) * 100) * 2.5 + 15) * 60000;
+  }
+
 
   // The Tomorrow tile: the high big, then the low and the sky, then the chance of rain and the daylight hours.
   function tomorrowText(t, unit, hour12) {
@@ -343,7 +382,7 @@
   const DEFAULT_ACCENT = '#d71921';
   const DEFAULT_SETTINGS = {
     font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
-    chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
+    chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, hideButtons: true, wakeLight: false, fullByAlarm: false, unit: 'C', weatherCity: null,
     cards: CARDS,
   };
 
@@ -371,6 +410,9 @@
       weekStart: r.weekStart === 0 || r.weekStart === 1 ? r.weekStart : d.weekStart,
       red: bool(r.red, d.red),
       reduceEffects: bool(r.reduceEffects, d.reduceEffects),
+      hideButtons: bool(r.hideButtons, d.hideButtons),
+      wakeLight: bool(r.wakeLight, d.wakeLight),
+      fullByAlarm: bool(r.fullByAlarm, d.fullByAlarm),
       unit: r.unit === 'F' ? 'F' : 'C',
       weatherCity: validCity(r.weatherCity),
       cards: normalizeCards(r.cards),
@@ -384,7 +426,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

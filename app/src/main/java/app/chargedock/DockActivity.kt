@@ -20,6 +20,7 @@ class DockActivity : Activity() {
     private lateinit var alarm: AlarmFeed
     private lateinit var light: LightFeed
     private lateinit var notifications: NotificationFeed
+    private lateinit var media: MediaFeed
     private val barSwipe = BarSwipeDetector()
     private var resumed = false
 
@@ -30,18 +31,21 @@ class DockActivity : Activity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = DockWebViewFactory.create(
             this,
-            onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded(); notifications.onPageLoaded() },
+            onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded(); notifications.onPageLoaded(); media.onPageLoaded() },
             onExit = { finish() },
             onOpenClock = { ClockApp.open(this) },
             tryChargeToFull = { ChargeToFullHub.press() },   // needs notification access; otherwise the fallback below
             onChargeToFullFallback = { if (!NotificationShade.expand(this)) BatterySettings.open(this) },   // the shade, or the battery settings if it will not open
             onHaptic = { webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
+            onMedia = { media.command(it) },
+            onBrightness = { level -> window.attributes = window.attributes.apply { screenBrightness = level } },
             onRenderGone = { recreate() },
         )
         battery = BatteryFeed(this, webView)
         alarm = AlarmFeed(this, webView)
         light = LightFeed(this, webView)
         notifications = NotificationFeed(this, webView)
+        media = MediaFeed(this, webView)
         setContentView(webView)
         hideSystemBars()
         // Back closes Settings first, then leaves the dock. From Android 13 back arrives as a callback; before that (or if
@@ -82,6 +86,7 @@ class DockActivity : Activity() {
         alarm.start()
         light.start()
         notifications.start()
+        media.start()
     }
 
     override fun onStop() {
@@ -89,6 +94,7 @@ class DockActivity : Activity() {
         alarm.stop()
         light.stop()
         notifications.stop()
+        media.stop()
         super.onStop()
     }
 

@@ -37,7 +37,7 @@
   <h2>What stays on your phone</h2>
   <ul>
     <li><strong>Your settings</strong> (font, colours, 12 or 24-hour time, the city for the weather, dimming times) are saved on your phone, inside the app. They are never sent anywhere. Uninstalling the app deletes them.</li>
-    <li><strong>Battery, charging and temperature readings</strong> and <strong>your next alarm time</strong> are read from Android on your phone to show them on the screen. They are not saved and not sent anywhere.</li>
+    <li><strong>Battery, charging and temperature readings</strong> and <strong>your next alarm time</strong> are read from Android on your phone to show them on the screen and, if you turn those options on, to time the wake light and the top-up before your alarm. They are not saved and not sent anywhere.</li>
     <li><strong>The room's light level</strong> comes from your phone's light sensor, so the dock can dim itself in a dark room. It is used on the spot to decide the brightness and is not saved or sent anywhere. Android does not ask for a permission to read this sensor.</li>
     <li>Tapping the next alarm opens your phone's own Clock app. Nothing is sent to it from here, and the app does not read or change your alarms.</li>
   </ul>
@@ -48,7 +48,7 @@
     <tr><th>Service</th><th>When</th><th>What it receives</th></tr>
     <tr>
       <td><a href="https://open-meteo.com/">Open-Meteo</a> (<code>api.open-meteo.com</code>)</td>
-      <td>To get the current temperature and conditions, and tomorrow's forecast (high, low, chance of rain, sunrise and sunset).</td>
+      <td>To get the current temperature and conditions, and the forecast for the coming week (highs, lows, conditions, and tomorrow's chance of rain, sunrise and sunset).</td>
       <td>A latitude and longitude (the city you chose, or the rough place described below). Like any web request, it also sees your phone's IP address.</td>
     </tr>
     <tr>
@@ -68,7 +68,7 @@
   <ul>
     <li><strong>Internet</strong>: for the weather, as above.</li>
     <li><strong>Expand the status bar</strong>: an ordinary permission Android grants automatically, with no prompt. It is used only by the "Charge to 100%" button, which can pull your notification shade down so you can press your phone's own "Charge to full this time" button.</li>
-    <li><strong>Notification access (optional, off unless you turn it on)</strong>: if you allow it in Android's settings, the dock can show a Notifications card with how many notifications each app has waiting, and the "Charge to 100%" button can press your phone's own "Charge to full this time" button for you. Android then shows the app each notification as it arrives. The app looks only at <em>which app posted it</em> and the <em>labels of the buttons</em> on it. It does not read notification titles or message text. It does not store notification information or send it anywhere: the app names, the counts and a temporary handle to that one charging button are kept only in memory. You can turn the access off at any time in Android's settings; the card then disappears, and the button shows your phone's notification for you to tap instead.</li>
+    <li><strong>Notification access (optional, off unless you turn it on)</strong>: if you allow it in Android's settings, the dock can show a Notifications card with how many notifications each app has waiting, and the "Charge to 100%" button can press your phone's own "Charge to full this time" button for you (also by itself before your alarm, if you turn on "Full by your alarm"), and a Now playing card can show and control your music. Android then shows the app each notification as it arrives. The app looks only at <em>which app posted it</em> and the <em>labels of the buttons</em> on it. It does not read notification titles or message text. For the Now playing card it asks Android what your music or video player is playing: the <em>title, artist and progress</em>, shown on screen and passed nowhere. It does not store notification information or send it anywhere: the app names, the counts, what is playing and a temporary handle to that one charging button are kept only in memory. You can turn the access off at any time in Android's settings; those cards then disappear, and the button shows your phone's notification for you to tap instead.</li>
     <li>The app also works as a <strong>screen saver</strong> (Android calls it a "dream"). Choosing it in Android's settings lets the dock appear while the phone charges.</li>
   </ul>
   <p>Apart from the optional notification access described above, the app does not read your notifications. It does not read your messages, contacts, calendar, photos, files, microphone, camera or precise location.</p>

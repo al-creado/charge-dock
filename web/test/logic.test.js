@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, weatherIcon, wakeLevel, topUpAt, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -92,8 +92,8 @@ test('normalizeSettings returns defaults for missing or non-object input', () =>
   }
   assert.deepEqual(DEFAULT_SETTINGS, {
     font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
-    chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
-    cards: ['battery', 'alarm', 'notifications', 'details', 'tomorrow', 'week'],
+    chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, hideButtons: true, wakeLight: false, fullByAlarm: false, unit: 'C', weatherCity: null,
+    cards: ['battery', 'alarm', 'notifications', 'details', 'tomorrow', 'media', 'week'],
   });
 });
 
@@ -309,7 +309,7 @@ test('parseIpLocation reads the rough location and tolerates a missing city', ()
 });
 
 test('the request URLs are built safely', () => {
-  assert.equal(forecastUrl(28.6139, 77.209), 'https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=2&timezone=auto');
+  assert.equal(forecastUrl(28.6139, 77.209), 'https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto');
   assert.equal(geocodeUrl('São Paulo & co'), 'https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo%20%26%20co&count=1&language=en&format=json');
 });
 
@@ -579,16 +579,16 @@ test('summarizeNotifications ignores bad entries and caps big numbers', () => {
 test('normalizeCards keeps a saved order, drops junk and repeats, and puts missing cards back', () => {
   assert.deepEqual(normalizeCards(null), CARDS);
   assert.deepEqual(normalizeCards('nope'), CARDS);
-  const mine = ['week', 'tomorrow', 'battery', 'details', 'alarm', 'notifications'];
+  const mine = ['week', 'tomorrow', 'battery', 'media', 'details', 'alarm', 'notifications'];
   assert.deepEqual(normalizeCards(mine), mine);
   assert.deepEqual(normalizeCards(['week', 'x', null, 'week', 'battery']).slice().sort(), CARDS.slice().sort(), 'every card exactly once');
-  assert.deepEqual(normalizeCards(['week', 'battery', 'alarm', 'details', 'tomorrow']), ['week', 'battery', 'alarm', 'notifications', 'details', 'tomorrow'], 'a new card goes after its usual neighbour');
+  assert.deepEqual(normalizeCards(['week', 'battery', 'alarm', 'details', 'tomorrow']), ['week', 'battery', 'alarm', 'notifications', 'details', 'tomorrow', 'media'], 'a new card goes after its usual neighbour');
   assert.notEqual(normalizeCards(null), CARDS, 'never hands out the shared default list');
 });
 
 test('pagesOf puts two cards on a page and gives This week its own', () => {
-  assert.deepEqual(pagesOf(CARDS), [['battery', 'alarm'], ['notifications', 'details'], ['tomorrow'], ['week']]);
-  assert.deepEqual(pagesOf(CARDS, id => id !== 'notifications' && id !== 'tomorrow'), [['battery', 'alarm'], ['details'], ['week']], 'as before notifications came back');
+  assert.deepEqual(pagesOf(CARDS), [['battery', 'alarm'], ['notifications', 'details'], ['tomorrow', 'media'], ['week']]);
+  assert.deepEqual(pagesOf(CARDS, id => !['notifications', 'tomorrow', 'media'].includes(id)), [['battery', 'alarm'], ['details'], ['week']], 'as before notifications came back');
   assert.deepEqual(pagesOf(['battery', 'week', 'alarm', 'details']), [['battery'], ['week'], ['alarm', 'details']], 'cards never jump over This week');
 });
 
@@ -598,4 +598,30 @@ test('moveCard shifts the cards in between, and ignores nonsense', () => {
   const same = ['a', 'b'];
   assert.equal(moveCard(same, 'a', 'a'), same);
   assert.equal(moveCard(same, 'a', 'z'), same);
+});
+
+test('parseForecast keeps the coming days by date and leaves out days with gaps', () => {
+  const f = parseForecast({ current: { temperature_2m: 18, weather_code: 1 }, daily: { time: ['2026-11-17', '2026-11-18', '2026-11-19', 'odd'], temperature_2m_max: [22, 24, null, 9], temperature_2m_min: [14, 17, 3, 1], weather_code: [1, 61, 3, 0] } });
+  assert.deepEqual(f.days, { '2026-11-17': { maxC: 22, minC: 14, code: 1 }, '2026-11-18': { maxC: 24, minC: 17, code: 61 } });
+  assert.equal(parseForecast({ current: { temperature_2m: 18, weather_code: 1 }, daily: {} }).days, undefined);
+});
+
+test('weatherIcon has a picture for every weather code', () => {
+  const want = { 0: 'sun', 1: 'sun', 2: 'part', 3: 'cloud', 45: 'fog', 51: 'rain', 65: 'rain', 71: 'snow', 77: 'snow', 80: 'rain', 82: 'rain', 86: 'snow', 95: 'storm', 99: 'storm' };
+  for (const [code, icon] of Object.entries(want)) assert.equal(weatherIcon(Number(code)), icon, 'code ' + code);
+});
+
+test('the wake light rises over the 20 minutes before the alarm, holds for 10, then ends', () => {
+  const alarm = Date.UTC(2026, 10, 18, 6, 30), at = m => wakeLevel(alarm, alarm + m * 60000);
+  assert.deepEqual([at(-21), at(-20), at(-10), at(0), at(9), at(10)], [0, 0, .5, 1, 1, 0]);
+  assert.equal(wakeLevel(null, alarm), 0);
+});
+
+test('topping up starts early enough for how much is left', () => {
+  const alarm = Date.UTC(2026, 10, 18, 6, 30), before = l => (alarm - topUpAt(alarm, l)) / 60000;
+  assert.equal(before(.8), 65);
+  assert.equal(before(.9), 40);
+  assert.equal(topUpAt(alarm, 1), null);
+  assert.equal(topUpAt(null, .8), null);
+  assert.equal(topUpAt(alarm, -1), null);
 });

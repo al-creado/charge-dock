@@ -7,8 +7,9 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 /**
- * Optional, and off until the user turns on notification access. It does two things:
+ * Optional, and off until the user turns on notification access. It does three things:
  *  - counts the notifications showing, per app, for the dock's Notifications card;
+ *  - lets Android tell the dock what music is playing (MediaFeed), which needs the same access;
  *  - looks for the phone's own "Charge to full this time" button, so the Charge to 100% button can press it.
  *
  * Android shows this service every notification, so the privacy rules here are strict: for each one it reads only which

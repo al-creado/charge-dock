@@ -2,7 +2,9 @@ package app.chargedock
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
@@ -59,7 +61,20 @@ class MainActivity : Activity() {
         webView.evaluateJavascript(AccessJs.script(granted), null)
     }
 
+    /** Straight to this app's own switch where Android has that page (11 and later), otherwise to the list of apps. */
     private fun openNotificationAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val listener = ComponentName(this, ChargingNotificationListener::class.java).flattenToString()
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener),
+                )
+                return
+            } catch (e: ActivityNotFoundException) {
+                // fall through to the list
+            }
+        }
         try {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         } catch (e: ActivityNotFoundException) {
