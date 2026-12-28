@@ -1066,6 +1066,19 @@ for (const [w, h, touch] of [[412, 915, true], [915, 412, false]]) {
   });
 }
 
+for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+  test(`card names fit their boxes in Arrange cards at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY, net: NET_TOMORROW, init: hostStub });
+    await page.waitForFunction(() => !document.getElementById('tomorrowTile').hidden);
+    await page.evaluate(() => window.setNotificationAccess(true));
+    await openArrange(page);
+    const over = await page.evaluate(() => [...document.querySelectorAll('.chip')].filter(c => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().right > c.getBoundingClientRect().right - 4; }).map(c => c.dataset.card));
+    assert.equal(await page.locator('.chip').count(), 6);
+    assert.deepEqual(over, []);
+    await context.close();
+  });
+}
+
 test('the arrow keys move a card too, Reset puts the usual order back, and unavailable cards are explained', async () => {
   const { page, context } = await open({ init: hostStub });
   await openArrange(page);
