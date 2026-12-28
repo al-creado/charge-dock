@@ -1,6 +1,5 @@
-New in 0.0.7:
-• New dot-matrix look: the clock, alarm and temperatures are lit dots among faint ones
-• Round dot battery meter: the level runs around the edge in your colour, with a mark at your charge limit
-• The meter pulses gently while charging
-• Dotted progress line for music
-• Prefer it plain? Choose the Mono or Sans clock font in Settings
+New in 0.0.8:
+• No changes to the app since 0.0.7, only a new version number
+• From 0.0.7: dot-matrix look for the clock, alarm and temperatures
+• From 0.0.7: round dot battery meter in your colour, with a mark at your charge limit
+• From 0.0.7: dotted progress line for music
