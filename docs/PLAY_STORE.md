@@ -131,15 +131,17 @@ What must exist first:
 
 ## Notification access and the Play listing
 
-The app has an optional notification listener (`ChargingNotificationListener`) so the Charge to 100% button can press the phone's own
+The app has an optional notification listener (`ChargingNotificationListener`) for two features: the
+Notifications card (how many each app has waiting) and the Charge to 100% button, which presses the phone's own
 "Charge to full this time" notification button. Play treats notification access as sensitive, so be ready for these:
 
 - **Disclosure.** The front page shows a card, before the user goes to Android's settings, that says what the access is for and
   what the app will not do. The privacy policy says the same. Keep all three in step if the behaviour ever changes.
-- **Data safety form.** The listener sees each notification as it arrives but only reads the labels of its buttons, on the phone,
-  and keeps and sends nothing, so "no data collected" is still accurate. If Play asks, describe it exactly that way.
+- **Data safety form.** The listener sees each notification as it arrives but only reads which app posted it and the labels of its
+  buttons, on the phone, and stores and sends nothing, so "no data collected" is still accurate. If Play asks, describe it exactly that way.
 - **Permissions declaration.** If Play Console shows a permissions or sensitive-access form for notification access, answer that
-  it is optional, user-granted, and used only to press one charging button.
-- **If review objects,** the fallback is already in the app: without the access the button pulls the notification shade down. Remove
+  it is optional, user-granted, and used only to count notifications per app and to press one charging button.
+- **If review objects,** the fallback is already in the app: without the access the button pulls the notification shade down and the
+  Notifications card is not there. Remove
   the service from `AndroidManifest.xml` and the app still works.
 

@@ -998,13 +998,121 @@ test('page one holds Battery and Next alarm; the battery details are on page two
   await context.close();
 });
 
-test('there is no Notifications tile and the app has no notification calls to make', async () => {
-  const { page, context } = await open({ init: hostStub });
-  assert.equal(await page.locator('#notifTile').count(), 0);
-  assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /notification/i, 'nothing visible mentions notifications');
-  assert.deepEqual(await page.evaluate(() => [typeof window.setNotifications, typeof window.setNotificationAccess]), ['undefined', 'undefined']);
+test('the Notifications card is only there while the app has notification access', async () => {
+  const { page, context, problems } = await open({ init: hostStub });
+  const visible = () => page.evaluate(() => [...document.querySelectorAll('.page')].map(p => [...p.children].map(t => t.id)));
+  const without = [['battTile', 'alarmTile'], ['detailsTile'], ['weekTile']];
+  assert.deepEqual(await visible(), without, 'not there to begin with');
+  await page.evaluate(() => { window.setNotificationAccess(false); });
+  assert.deepEqual(await visible(), without);
+  await page.evaluate(() => { window.setNotificationAccess(true); window.setNotifications([{ app: 'Mail', count: 2 }, { app: '<b>Chat</b>', count: 3 }]); });
+  assert.deepEqual(await visible(), [['battTile', 'alarmTile'], ['notifTile', 'detailsTile'], ['weekTile']]);
+  await page.click('.dots [data-page="1"]');
+  assert.equal(await page.textContent('#notifTotal'), '5');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#notifRows li')].map(l => [l.querySelector('span').textContent, l.querySelector('b').textContent])), [['<b>Chat</b>', '3'], ['Mail', '2']], 'names are shown as text');
+  await page.evaluate(() => window.setNotifications([]));
+  assert.equal(await page.textContent('#notifMessage'), 'Nothing new');
+  await page.evaluate(() => window.setNotificationAccess(false));
+  assert.deepEqual(await visible(), without, 'gone again when access is turned off');
+  assert.equal(await page.isVisible('#detailsTile'), true, 'and you stay on the page you were looking at');
+  assert.deepEqual(problems, []);
   await context.close();
 });
+
+for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+  test(`with every card on, no card is cut off at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY, net: NET_TOMORROW, init: hostStub });
+    await page.waitForFunction(() => !document.getElementById('tomorrowTile').hidden);
+    await page.evaluate(() => { window.setBattery(0.82, true, 2280, true, 'charger', 'rapid'); window.setNotificationAccess(true);
+      window.setNotifications([{ app: 'A very long application name indeed', count: 120 }, { app: 'Mail', count: 4 }, { app: 'Chat', count: 3 }, { app: 'News', count: 1 }, { app: 'Bank', count: 1 }]); });
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('.dots button').count(), 4);
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate(n => document.querySelector(`.dots [data-page="${n}"]`).click(), i);
+      await settled(page);
+      const bad = await page.evaluate(() => [...document.querySelectorAll('.page:not([hidden]) .tile')].flatMap(t => {
+        const T = t.getBoundingClientRect();
+        return [...t.querySelectorAll('.big, .sub, li, .ring, .week > div')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < T.top || r.bottom > T.bottom + .5 || r.left < T.left || r.right > T.right + .5); }).map(e => t.id + ' ' + (e.id || e.className || e.tagName));
+      }));
+      assert.deepEqual(bad, [], 'page ' + (i + 1));
+    }
+    await context.close();
+  });
+}
+
+// ---- arranging the cards ----
+const pageCards = page => page.evaluate(() => [...document.querySelectorAll('.page')].map(p => [...p.children].map(t => t.id.replace('Tile', ''))));
+const openArrange = async page => { await page.click('#settingsBtn'); await page.click('#arrangeOpen'); };
+for (const [w, h, touch] of [[412, 915, true], [915, 412, false]]) {
+  test(`cards can be dragged into a new order at ${w}x${h}, and it is remembered`, async () => {
+    const { page, context, problems } = await open({ width: w, height: h, touch });
+    await openArrange(page);
+    assert.equal(await page.isVisible('#settings'), false);
+    const from = await page.locator('.chip[data-card="battery"]').boundingBox(), to = await page.locator('.chip[data-card="details"]').boundingBox();
+    await page.mouse.move(from.x + 30, from.y + 20); await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y + 30, { steps: 3 });
+    assert.equal(await page.locator('.chip.ghost').count(), 1, 'the card follows the finger');
+    await page.mouse.move(to.x + 40, to.y + 25, { steps: 12 });
+    await page.mouse.up();
+    assert.equal(await page.locator('.chip.ghost, .chip.held').count(), 0, 'nothing left floating');
+    const now = await pageCards(page);
+    assert.deepEqual(now, [['alarm', 'details'], ['batt'], ['week']]);
+    await page.click('#arrangeClose');
+    assert.equal(await page.isVisible('#alarmTile') && await page.isVisible('#detailsTile'), true, 'the dock shows the new order');
+    await page.reload();
+    assert.deepEqual(await pageCards(page), now, 'still there after a restart');
+    assert.deepEqual(problems, []);
+    await context.close();
+  });
+}
+
+test('the arrow keys move a card too, Reset puts the usual order back, and unavailable cards are explained', async () => {
+  const { page, context } = await open({ init: hostStub });
+  await openArrange(page);
+  await page.focus('.chip[data-card="alarm"]');
+  await page.keyboard.press('ArrowLeft');
+  assert.deepEqual((await pageCards(page))[0], ['alarm', 'batt']);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.card), 'alarm', 'keeps the focus');
+  assert.match(await page.textContent('#arrangeAway'), /Notifications appears when you turn on notification access.*Tomorrow appears when you are online/);
+  await page.click('#arrangeReset');
+  assert.deepEqual((await pageCards(page))[0], ['batt', 'alarm']);
+  await context.close();
+});
+
+test('back and Escape close Arrange cards without leaving the dock, and a swipe up there does nothing', async () => {
+  const { page, context } = await open({ width: 412, height: 915, init: hostStub });
+  await openArrange(page);
+  assert.equal(await page.evaluate(() => window.handleBack()), true);
+  assert.equal(await page.isVisible('#arrange'), false);
+  await openArrange(page);
+  await page.mouse.move(200, 880); await page.mouse.down(); await page.mouse.move(200, 500, { steps: 6 }); await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.__exits), 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#arrange'), false);
+  assert.equal(await page.evaluate(() => window.handleBack()), false, 'on the dock itself, back leaves');
+  await context.close();
+});
+
+// ---- the bottom buttons are big enough to hit ----
+for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+  test(`the bottom buttons are easy to press at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY, settings: { chargeLimit: 80 }, init: () => { window.DockHost = { exit() {}, openClock() {}, chargeToFull() { return true; } }; } });
+    await page.evaluate(() => { window.setBattery(0.8, false, -1, true, 'charger', ''); window.setNotificationAccess(true); document.getElementById('tomorrowTile').hidden = false; window.setNotificationAccess(true); });
+    assert.equal(await page.locator('.dots button').count(), 4, 'the tightest case: four pages');
+    const r = await page.evaluate(() => {
+      const hit = (id, dy) => { const b = document.getElementById(id).getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2 + dy); return !!e && !!e.closest('#' + id); };
+      return ['fullBtn', 'redBtn', 'dimBtn', 'settingsBtn'].map(id => { const b = document.getElementById(id).getBoundingClientRect(); return { id, w: b.width, h: b.height, left: b.left, right: b.right, reach: hit(id, -23) && hit(id, 0) && hit(id, 23) }; });
+    });
+    for (const b of r) { assert.ok(b.w >= 40 && b.h >= 40, `${b.id} is ${b.w}x${b.h}`); assert.ok(b.reach, `${b.id} takes touches over 46px or more`); assert.ok(b.left >= 0 && b.right <= w, b.id + ' is on screen'); }
+    const gaps = await page.evaluate(() => { const q = id => document.getElementById(id).getBoundingClientRect(); return [q('dots').left - q('fullBtn').right, q('redBtn').left - q('dots').right]; });
+    assert.ok(Math.min(...gaps) >= 13, 'room either side of the dots: ' + gaps);
+    const mid = await page.evaluate(() => ['dots', 'fullBtn', 'settingsBtn'].map(id => { const b = document.getElementById(id).getBoundingClientRect(); return b.top + b.height / 2; }));
+    assert.ok(Math.max(...mid) - Math.min(...mid) <= 1, 'dots and buttons share one line: ' + mid);
+    for (let i = 1; i < r.length; i++) assert.ok(r[i].left > r[i - 1].right, `${r[i].id} does not touch ${r[i - 1].id}`);
+    assert.equal(await page.evaluate(() => document.getElementById('dimBtn').getAttribute('aria-label')), 'Dim', 'Dim has a name even as an icon');
+    await context.close();
+  });
+}
 
 // ---- what is actually drawn must be centred, not just the boxes ----
 test('the dates in the week cards are centred by their drawn dots', async () => {
@@ -1779,7 +1887,7 @@ test('a swipe that starts on the alarm tile changes the page and does not open t
 test('Settings is a grouped list with a back arrow in the top bar', async () => {
   const { page, context } = await open({ time: DAY });
   await page.click('#settingsBtn');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#settings .gt')].map(h => h.textContent)), ['Appearance', 'Time and weather', 'Battery', 'Night and dimming', 'Effects']);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#settings .gt')].map(h => h.textContent)), ['Appearance', 'Cards', 'Time and weather', 'Battery', 'Night and dimming', 'Effects']);
   assert.equal(await page.getAttribute('#settingsClose', 'aria-label'), 'Back');
   const b = await page.locator('#settingsClose').boundingBox();
   assert.ok(b.width >= 48 && b.height >= 48, `back arrow is ${b.width}x${b.height}`);
@@ -1797,6 +1905,7 @@ test('every Settings control is in a group, and the groups hold what you expect'
   const groups = await page.evaluate(() => [...document.querySelectorAll('#settings .rows')].map(g => [...g.querySelectorAll('.rl')].map(r => r.textContent)));
   assert.deepEqual(groups, [
     ['Clock font', 'Theme', 'Accent colour'],
+    ['Arrange cards'],
     ['Time format', 'Week starts on', 'Temperature', 'Weather city'],
     ['Charge limit'],
     ['Auto-dim at night', 'Dim in a dark room', 'Dim brightness', 'Dim from', 'Dim until'],

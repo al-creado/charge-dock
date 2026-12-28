@@ -19,6 +19,7 @@ class DockDreamService : DreamService() {
     private var battery: BatteryFeed? = null
     private var alarm: AlarmFeed? = null
     private var light: LightFeed? = null
+    private var notifications: NotificationFeed? = null
     private var layout: OrientationLayout? = null
     private var tilt: OrientationEventListener? = null
     private var lastAngle = 0
@@ -35,7 +36,7 @@ class DockDreamService : DreamService() {
         }
         val view = DockWebViewFactory.create(
             this,
-            onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded() },
+            onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded(); notifications?.onPageLoaded() },
             onExit = { finish() },
             onHaptic = { webView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
             tryChargeToFull = { ChargeToFullHub.press() },
@@ -47,6 +48,7 @@ class DockDreamService : DreamService() {
         battery = BatteryFeed(this, view)
         alarm = AlarmFeed(this, view)
         light = LightFeed(this, view)
+        notifications = NotificationFeed(this, view)
         // Turn the dock to match how the phone is actually held, whatever orientation Android gave the window.
         val holder = OrientationLayout(this).also { it.setContent(view) }
         layout = holder
@@ -95,6 +97,7 @@ class DockDreamService : DreamService() {
         battery?.start()
         alarm?.start()
         light?.start()
+        notifications?.start()
         tilt?.takeIf { it.canDetectOrientation() }?.enable()
     }
 
@@ -103,6 +106,7 @@ class DockDreamService : DreamService() {
         battery?.stop()
         alarm?.stop()
         light?.stop()
+        notifications?.stop()
         super.onDreamingStopped()
     }
 
@@ -115,6 +119,7 @@ class DockDreamService : DreamService() {
         battery = null
         alarm = null
         light = null
+        notifications = null
         super.onDetachedFromWindow()
     }
 }

@@ -22,7 +22,7 @@
     --time-scale: 1;
     --h12-scale: 1;
     --dim-opacity: .3;
-    --bar-h: 30px;   /* height of the bottom row (page dots and buttons) */
+    --bar-h: 40px;   /* height of the bottom row (page dots and buttons) */
     /* The tiles sit in the middle of the screen: the room above them equals the room below (gap, bottom row, gap). */
     --top-inset: max(calc(var(--gap) * 2 + var(--bar-h)), env(safe-area-inset-top, 0px));
     --gap: clamp(12px, 3vmin, 20px);   /* the one spacing value: screen margins and the space between tiles */
@@ -99,6 +99,14 @@
   #tomorrowTile .details .big { font-size: clamp(24px, min(26cqh, 36cqw), 110px); }
   #tomorrowSub2 { white-space: pre-line; }
   #tomorrowTile .details .sub { font-size: clamp(11px, min(6.5cqh, 7cqw), 18px); line-height: 1.35; }
+  .notif { display: flex; align-items: center; gap: calc(var(--gap) * 1.5); min-width: 0; }
+  .notif-side { flex: 1; min-width: 0; }
+  #notifRows { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: .45em; font-size: clamp(12px, min(8cqh, 4cqw), 20px); color: var(--fg); }
+  #notifRows li { display: flex; justify-content: space-between; gap: 1em; min-width: 0; }
+  #notifRows li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #notifRows li b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); }
+  #notifRows li.more { color: var(--muted); justify-content: flex-start; }
+  #notifTile .sub { font-size: clamp(12px, min(8cqh, 4cqw), 20px); }
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--gap) * .5); text-align: center; }
   .week div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: 12% 0; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: clamp(11px, 4cqw, 20px); letter-spacing: 0; }
   .week b { font-family: var(--dot); font-variation-settings: "ROND" 100; font-weight: var(--dot-weight); font-size: clamp(18px, min(7.4cqw, 22cqh), 80px); line-height: 1; letter-spacing: 0; transform: translateX(.047em); color: var(--fg); opacity: .45; }
@@ -129,6 +137,23 @@
     .alarm, .details { text-align: center; }
     .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 52cqw), 150px); }
   }
+  /* Very short cards (a small phone on its side): tighten up so nothing is cut off. */
+  @container (max-aspect-ratio: 3/2) and (max-height: 230px) {
+    .tiles .tile.tall > .week { gap: 3px; }
+    .week b { font-size: 19px; }
+  }
+  @container (max-height: 130px) { #notifRows { gap: .15em; font-size: 12px; } }
+  @container (max-height: 100px) {
+    #tomorrowTile .details .big { font-size: 20px; }
+    #tomorrowTile .details .sub { line-height: 1.2; }
+    #notifRows { gap: .1em; }
+  }
+  /* Notifications: the number goes above the rows only when the card is tall enough; a short card keeps them side by side. */
+  @container (max-aspect-ratio: 11/10) and (min-height: 185px) {
+    .notif { flex-direction: column; align-items: stretch; text-align: center; gap: 3cqmin; }
+    #notifRows { font-size: clamp(12px, min(6cqh, 7.5cqw), 20px); }
+    #notifRows li, #notifRows li.more { justify-content: center; gap: 1.2em; }
+  }
   /* Battery stacks its contents once their tile is no wider than 8:5, which the narrow landscape column is. */
   @container (max-aspect-ratio: 8/5) {
     .batt { flex-direction: column; text-align: center; gap: 3cqmin; }
@@ -137,16 +162,27 @@
     .tiles .batt .sub { font-size: clamp(10px, min(5.5cqw, 6.5cqh), 24px); }
   }
 
-  .bottom { height: var(--bar-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: var(--muted); font-size: clamp(11px, 2vmin, 14px); letter-spacing: .05em; }
-  .dots { display: flex; gap: 10px; grid-column: 2; }
-  .dots button { width: 9px; height: 9px; border-radius: 50%; background: var(--line); padding: 0; }
+  /* The bottom row. The buttons are 40px tall and take touches a little beyond that (48px, Android's recommended size). On a
+     tall screen there is no room for words, so they become round icon buttons. */
+  .bottom { height: var(--bar-h); display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 14px; align-items: center; color: var(--muted); font-size: 14px; letter-spacing: .03em; }
+  .bottom > * { grid-row: 1; }   /* one line, whichever buttons are showing */
+  .bottom button { position: relative; }
+  .bottom button::after { content: ""; position: absolute; inset: -5px -4px; }
+  .dots { display: flex; gap: 12px; grid-column: 2; }
+  .dots button { width: 10px; height: 10px; border-radius: 50%; background: var(--line); padding: 0; }
+  .dots button::after { inset: -19px -6px; }
   .dots button[aria-current="true"] { background: var(--fg); }
   #fullBtn { grid-column: 1; justify-self: start; }
   .pills { display: flex; gap: 8px; grid-column: 3; justify-self: end; }
-  .pill { border: 1px solid var(--line); border-radius: 99px; padding: .5em 1em; color: var(--muted); }
+  .pill { height: var(--bar-h); min-width: var(--bar-h); border: 1px solid var(--line); border-radius: 99px; padding: 0 1.1em; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: .55em; white-space: nowrap; }
+  .pill svg { width: 20px; height: 20px; flex: none; }
   .pill[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
-  .pill.icon { padding: .5em; display: grid; place-items: center; }
-  .pill.icon svg { width: 1.5em; height: 1.5em; }
+  .pill.icon { width: var(--bar-h); padding: 0; }
+  @media (max-aspect-ratio: 1/1) {
+    .pill .wide { display: none; }
+    .pills .pill { width: var(--bar-h); padding: 0; }
+    #fullBtn { padding: 0 .9em; gap: .35em; }
+  }
 
   /* ---- settings ---- */
   /* Settings: a list in the style of Android's own, with grouped cards, a top bar with a back arrow, the system font and Material-style controls. */
@@ -155,7 +191,7 @@
   .sheet { max-width: 640px; margin-inline: auto; padding-bottom: 28px; }
   .sheet header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding-block: 10px 6px; background: var(--bg); z-index: 1; }
   .sheet h2 { font-family: var(--ui); font-weight: 500; font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--fg); }
-  #settingsClose { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); margin-left: -8px; }
+  #settingsClose, .back { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); margin-left: -8px; }
   .gt { font: 500 14px/1 var(--ui); letter-spacing: .1px; color: var(--accent); padding: 24px 20px 10px; }
   .rows { display: grid; grid-template-columns: 1fr; gap: 0; background: var(--surface); border-radius: 28px; overflow: hidden; }
   .rows > .row + .row { border-top: 1px solid var(--line); }
@@ -192,6 +228,18 @@
   .switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .2s, width .2s, height .2s, top .2s, left .2s, background .2s; }
   .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
   .switch[aria-checked="true"]::after { top: 2px; left: 2px; width: 24px; height: 24px; background: var(--on-accent); transform: translateX(20px); }
+  .tonal { height: 40px; padding: 0 1.4em; border-radius: 20px; background: var(--surface-2); color: var(--fg); font-size: 14px; font-weight: 500; }
+  .note { color: var(--muted); font-size: 14px; line-height: 1.45; padding: 4px 20px 16px; }
+  #arrangeReset { margin-left: auto; }
+  .apages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .apage { background: var(--surface); border-radius: 24px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+  .apage h3 { font: 500 13px/1 var(--ui); color: var(--muted); padding: 4px 6px; }
+  .chip { width: 100%; min-height: 56px; border-radius: 16px; padding: 0 14px; background: var(--surface-2); color: var(--fg); font-size: 15px; font-weight: 500; text-align: left; display: flex; align-items: center; gap: 12px; cursor: grab; touch-action: none; }
+  .chip svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
+  .chip.full { min-height: 120px; }
+  .chip.held { opacity: .35; outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .chip.ghost { position: fixed; z-index: 30; pointer-events: none; margin: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); transform: scale(1.04); outline: 2px solid var(--accent); }
+  #arrangeAway { padding: 18px 20px 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
   #resetSettings { display: block; width: 100%; margin-top: 24px; height: 48px; border-radius: 24px; background: var(--surface-2); color: var(--fg); font: 500 15px/1 var(--ui); }
 
   #flash { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 50%, #fff 0, #fff 55%, var(--tint, #fff) 135%); box-shadow: inset 0 0 18vmin var(--tint, transparent); opacity: 0; pointer-events: none; }
@@ -208,6 +256,7 @@
       <div class="temp" id="temp" hidden></div>
     </div>
 
+    <div id="away" hidden></div>   <!-- cards with nothing to show wait here -->
     <div class="tiles" id="tiles">
       <section class="page" id="page0">
         <div class="tile" id="battTile">
@@ -230,6 +279,16 @@
       </section>
 
       <section class="page single" id="page1" hidden>
+        <div class="tile" id="notifTile" hidden>
+          <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>Notifications</div>
+          <div class="notif">
+            <div class="big" id="notifTotal">0</div>
+            <div class="notif-side">
+              <ul id="notifRows"></ul>
+              <div class="sub" id="notifMessage" hidden></div>
+            </div>
+          </div>
+        </div>
         <div class="tile" id="detailsTile" data-state="sample">
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg><span id="detailsLabel">Battery details \u00b7 sample</span></div>
           <div class="details">
@@ -248,7 +307,7 @@
       </section>
 
       <section class="page single" id="page2" hidden>
-        <div class="tile tall">
+        <div class="tile tall" id="weekTile">
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>This week</div>
           <div class="week" id="week"></div>
         </div>
@@ -257,15 +316,11 @@
   </div>
 
   <div class="bottom">
-    <div class="dots" role="group" aria-label="Pages">
-      <button aria-label="Page 1" aria-current="true" data-page="0"></button>
-      <button aria-label="Page 2" aria-current="false" data-page="1"></button>
-      <button aria-label="Page 3" aria-current="false" data-page="2"></button>
-    </div>
-    <button class="pill" id="fullBtn" hidden>Charge to 100%</button>
+    <div class="dots" id="dots" role="group" aria-label="Pages"></div>
+    <button class="pill" id="fullBtn" aria-label="Charge to 100%" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span><span class="wide">Charge to </span>100%</span></button>
     <div class="pills">
-      <button class="pill" id="redBtn" aria-pressed="false">Night</button>
-      <button class="pill" id="dimBtn">Dim</button>
+      <button class="pill" id="redBtn" aria-label="Night" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span class="wide">Night</span></button>
+      <button class="pill" id="dimBtn" aria-label="Dim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><span class="wide" id="dimText">Dim</span></button>
       <button class="pill icon" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
@@ -273,6 +328,19 @@
 
 <div id="flash" aria-hidden="true" style="opacity:0"></div>
 <div id="orb" aria-hidden="true" hidden></div>
+
+<div class="settings" id="arrange" role="dialog" aria-modal="true" aria-labelledby="arrangeTitle" hidden>
+  <div class="sheet">
+    <header>
+      <button class="back" id="arrangeClose" aria-label="Done"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
+      <h2 id="arrangeTitle">Arrange cards</h2>
+      <button class="tonal" id="arrangeReset">Reset</button>
+    </header>
+    <p class="note" id="arrangeHelp">Drag a card to where you want it. Two cards share a page; This week has one to itself.</p>
+    <div class="apages" id="arrangePages"></div>
+    <div id="arrangeAway" hidden></div>
+  </div>
+</div>
 
 <div class="settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
   <div class="sheet">
@@ -303,6 +371,10 @@
         </div>
         <input type="text" id="customHex" value="#d71921" maxlength="10" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Hex colour code" aria-invalid="false">
       </div>
+    </div>
+    <h3 class="gt">Cards</h3>
+    <div class="rows">
+      <div class="row"><span class="rl">Arrange cards</span><button class="tonal" id="arrangeOpen">Edit</button></div>
     </div>
     <h3 class="gt">Time and weather</h3>
     <div class="rows">
@@ -401,7 +473,7 @@
     const dim = manual !== null ? manual : (S.autoDim && (night || dark));
     $('dock').classList.toggle('dim', dim);
     paintTheme(DockLogic.resolveTheme(S.theme, systemDark, dim));
-    $('dimBtn').textContent = dim ? 'Bright' : 'Dim';
+    $('dimText').textContent = dim ? 'Bright' : 'Dim'; $('dimBtn').setAttribute('aria-label', dim ? 'Bright' : 'Dim');
     $('dimBtn').dataset.dim = String(dim);
   }
 
@@ -442,6 +514,7 @@
     $('endValue').textContent = DockLogic.formatHour(S.dimEnd, S.hour12);
     $('levelValue').textContent = S.dimLevel + '%';
     $('redBtn').setAttribute('aria-pressed', String(S.red));
+    layoutCards();
     dayKey = ''; tick(); applyDimming(); if (typeof renderWeather === 'function') { renderWeather(); renderAlarm(); renderDetails(); }
   }
   const change = fn => { fn(); saveSettings(); applySettings(); };
@@ -451,10 +524,92 @@
   const openSettings = () => { settings.hidden = false; $('settingsClose').focus(); };
   const closeSettings = () => { settings.hidden = true; $('settingsBtn').focus(); };
   // The app calls this for the back button and the back gesture: Settings closes first; only then does back leave the dock.
-  window.handleBack = () => { if (settings.hidden) return false; closeSettings(); return true; };
+  window.handleBack = () => {
+    if (!arrange.hidden) { closeArrange(); return true; }
+    if (settings.hidden) return false;
+    closeSettings(); return true;
+  };
   // A small tick under the finger when a Settings control is pressed (the app does it; a plain browser does nothing).
   settings.addEventListener('click', e => { const h = window.DockHost; if (e.target.closest && e.target.closest('button') && h && typeof h.haptic === 'function') h.haptic(); });
   $('settingsBtn').onclick = openSettings;
+
+  const CARD_TILES = { battery: 'battTile', alarm: 'alarmTile', notifications: 'notifTile', details: 'detailsTile', tomorrow: 'tomorrowTile', week: 'weekTile' };
+  const cardShown = id => !$(CARD_TILES[id]).hidden;
+  // ---- arrange cards: drag a card (or use the arrow keys on it) to change the order; saved as you go ----
+  const arrange = $('arrange');
+  const CARD_NAMES = { battery: 'Battery', alarm: 'Next alarm', notifications: 'Notifications', details: 'Battery details', tomorrow: 'Tomorrow', week: 'This week' };
+  const AWAY_WHY = { notifications: 'appears when you turn on notification access in the Charge Dock app', tomorrow: 'appears when you are online' };
+  const cardHaptic = () => { const h = window.DockHost; if (h && typeof h.haptic === 'function') h.haptic(); };
+  const chips = {};
+  for (const id of DockLogic.CARDS) {
+    const chip = chips[id] = document.createElement('button');
+    chip.className = DockLogic.FULL_PAGE.includes(id) ? 'chip full' : 'chip';
+    chip.dataset.card = id;
+    chip.append($(CARD_TILES[id]).querySelector('.label svg').cloneNode(true), CARD_NAMES[id]);
+  }
+  function renderArrange() {
+    const focused = document.activeElement;
+    $('arrangePages').replaceChildren(...DockLogic.pagesOf(S.cards, cardShown).map((cards, i) => {
+      const box = document.createElement('section'), title = document.createElement('h3');
+      box.className = 'apage'; title.textContent = 'Page ' + (i + 1);
+      cards.forEach(id => chips[id].setAttribute('aria-label', CARD_NAMES[id] + ', page ' + (i + 1)));
+      box.append(title, ...cards.map(id => chips[id]));
+      return box;
+    }));
+    if (focused && focused.classList.contains('chip') && focused.isConnected) focused.focus();
+    const away = S.cards.filter(id => !cardShown(id));
+    $('arrangeAway').hidden = away.length === 0;
+    $('arrangeAway').textContent = away.map(id => CARD_NAMES[id] + ' ' + AWAY_WHY[id] + '.').join(' ');
+  }
+  const placeCard = (id, target) => {
+    const next = DockLogic.moveCard(S.cards, id, target);
+    if (next === S.cards) return;
+    S.cards = next; saveSettings(); layoutCards(); renderArrange(); cardHaptic();
+  };
+  const openArrange = () => { settings.hidden = true; renderArrange(); arrange.hidden = false; arrange.scrollTop = 0; $('arrangeClose').focus(); };
+  const closeArrange = () => { dropCard(); arrange.hidden = true; setPage(0); $('settingsBtn').focus(); };
+  $('arrangeOpen').onclick = openArrange;
+  $('arrangeClose').onclick = closeArrange;
+  $('arrangeReset').onclick = () => { S.cards = DockLogic.normalizeCards(null); saveSettings(); layoutCards(); renderArrange(); };
+  // The screen, not the card, holds on to the finger: the card is moved about in the page while it is being dragged.
+  let drag = null;
+  const chipAt = (x, y) => { const el = document.elementFromPoint(x, y), chip = el && el.closest('.chip'); return chip ? chip.dataset.card : null; };
+  function dropCard() {
+    if (!drag) return;
+    chips[drag.id].classList.remove('held');
+    drag.ghost.remove();
+    drag = null;
+  }
+  arrange.addEventListener('pointerdown', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const r = chip.getBoundingClientRect(), ghost = chip.cloneNode(true);
+    ghost.classList.add('ghost'); ghost.removeAttribute('data-card'); ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    arrange.append(ghost);
+    chip.classList.add('held');
+    drag = { id: chip.dataset.card, pointer: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, over: chip.dataset.card, ghost };
+    try { arrange.setPointerCapture(e.pointerId); } catch (err) {}
+    cardHaptic();
+  });
+  arrange.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    drag.ghost.style.left = e.clientX - drag.dx + 'px';
+    drag.ghost.style.top = e.clientY - drag.dy + 'px';
+    const over = chipAt(e.clientX, e.clientY);
+    if (over === drag.over) return;                 // act once on arriving over a card, so cards of different sizes cannot flicker
+    drag.over = over;
+    if (over && over !== drag.id) { placeCard(drag.id, over); drag.over = chipAt(e.clientX, e.clientY); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => arrange.addEventListener(t, e => { if (drag && e.pointerId === drag.pointer) dropCard(); }));
+  arrange.addEventListener('contextmenu', e => e.preventDefault());
+  arrange.addEventListener('keydown', e => {
+    const chip = e.target.closest('.chip'), step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (!chip || !step) return;
+    e.preventDefault();
+    const shown = S.cards.filter(cardShown), target = shown[shown.indexOf(chip.dataset.card) + step];
+    if (target) placeCard(chip.dataset.card, target);
+  });
   $('settingsClose').onclick = closeSettings;
   const actions = {
     setAuto: () => { S.autoDim = !S.autoDim; manual = null; },
@@ -513,7 +668,7 @@
   // Swipe up from the lower part of the screen to leave, the way you close an app. In the screen saver the phone's own
   // gesture bar is hidden, so the dock handles this itself. Touch events keep arriving while the page is being panned.
   let swipe = null;
-  const swipeStart = (x, y) => { swipe = (window.DockHost && typeof window.DockHost.exit === 'function' && settings.hidden && y >= innerHeight * 0.5) ? { x, y } : null; };
+  const swipeStart = (x, y) => { swipe = (window.DockHost && typeof window.DockHost.exit === 'function' && settings.hidden && arrange.hidden && y >= innerHeight * 0.5) ? { x, y } : null; };
   const swipeMove = (x, y) => {
     if (!swipe) return;
     const up = swipe.y - y, across = Math.abs(x - swipe.x);
@@ -527,13 +682,36 @@
   document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') swipe = null; });
 
   // ---- pages: dots, arrow keys, swipe ----
-  let page = 0;
+  let page = 0, pageCount = 0, pagesKey = '';
   function setPage(p) {
-    page = Math.max(0, Math.min(2, p));
-    for (let i = 0; i < 3; i++) $('page' + i).hidden = page !== i;
+    page = Math.max(0, Math.min(pageCount - 1, p));
+    for (let i = 0; i < pageCount; i++) $('page' + i).hidden = page !== i;
     document.querySelectorAll('.dots button').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.page) === page)));
   }
-  document.querySelectorAll('.dots button').forEach(b => { b.onclick = () => setPage(Number(b.dataset.page)); });
+  // Puts the cards on their pages, in the user's order, leaving out the ones with nothing to show. Does nothing when the pages
+  // are already right, and not while the hidden charge-up effect is using the battery card (it is called again after).
+  function layoutCards() {
+    const pages = DockLogic.pagesOf(S.cards, cardShown), key = JSON.stringify(pages);
+    if (key === pagesKey || eggRunning) return;
+    const looking = pagesKey ? JSON.parse(pagesKey)[page] : [];      // stay with the cards you were looking at
+    pagesKey = key;
+    pageCount = pages.length;
+    const tiles = $('tiles'), away = $('away');
+    for (const id of S.cards) if (!cardShown(id)) away.append($(CARD_TILES[id]));
+    pages.forEach((cards, i) => {
+      let section = $('page' + i);
+      if (!section) { section = document.createElement('section'); section.id = 'page' + i; tiles.append(section); }
+      section.className = cards.length === 1 ? 'page single' : 'page';
+      cards.forEach(id => section.append($(CARD_TILES[id])));
+    });
+    for (let i = pageCount; $('page' + i); i++) $('page' + i).remove();
+    $('dots').replaceChildren(...pages.map((_, i) => {
+      const b = document.createElement('button');
+      b.dataset.page = i; b.setAttribute('aria-label', 'Page ' + (i + 1)); b.onclick = () => setPage(i);
+      return b;
+    }));
+    setPage(Math.max(0, pages.findIndex(cards => cards.some(id => looking.includes(id)))));
+  }
   let startX = null;
   $('tiles').addEventListener('pointerdown', e => { startX = e.clientX; });
   $('tiles').addEventListener('pointerup', e => {
@@ -542,6 +720,7 @@
   });
   $('tiles').addEventListener('pointercancel', () => { startX = null; });
   addEventListener('keydown', e => {
+    if (!arrange.hidden) { if (e.key === 'Escape') closeArrange(); return; }
     if (e.key === 'Escape' && !settings.hidden) closeSettings();
     else if (settings.hidden && e.key === 'ArrowRight') setPage(page + 1);
     else if (settings.hidden && e.key === 'ArrowLeft') setPage(page - 1);
@@ -591,7 +770,7 @@
     // Tomorrow's tile only exists while there is a real forecast for it; without one Battery details fills the page.
     const t = weather && weather.tomorrow ? DockLogic.tomorrowText(weather.tomorrow, S.unit, S.hour12) : null;
     $('tomorrowTile').hidden = !t;
-    $('page1').classList.toggle('single', !t);
+    layoutCards();
     if (t) { $('tomorrowBig').textContent = t.big; $('tomorrowSub').textContent = t.sub; $('tomorrowSub2').textContent = t.sub2; $('tomorrowSub2').hidden = !t.sub2; }
   }
   async function getJson(url) {
@@ -676,6 +855,29 @@
   // battery settings). The dock stops showing the limit for this charge.
   $('fullBtn').onclick = () => { pressedForYou = window.DockHost.chargeToFull() === true; fullThisTime = true; renderBattery(); };
 
+  // ---- notifications: the app calls setNotificationAccess(bool) and setNotifications([{app, count}, ...]). Names and counts only,
+  // never message text. The card is only there while the app has notification access. ----
+  function renderNotifications(items) {
+    const s = DockLogic.summarizeNotifications(items), rows = $('notifRows');
+    $('notifTotal').textContent = s.totalLabel;
+    rows.replaceChildren(...s.rows.map(r => {
+      const li = document.createElement('li'), name = document.createElement('span'), count = document.createElement('b');
+      name.textContent = r.app; count.textContent = r.label;      // textContent: app names are never treated as HTML
+      li.append(name, count);
+      return li;
+    }));
+    if (s.more > 0) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '+' + s.more + ' more'; rows.append(li); }
+    $('notifMessage').textContent = 'Nothing new';
+    $('notifMessage').hidden = s.total > 0;
+  }
+  window.setNotifications = items => { renderNotifications(items); $('notifTile').hidden = false; layoutCards(); };
+  window.setNotificationAccess = granted => {
+    if (!granted) renderNotifications([]);
+    $('notifTile').hidden = !granted;
+    layoutCards();
+  };
+  renderNotifications([]);
+
   // ---- hidden: hold the battery tile for two seconds ----
   // The ring charges up to 100%, then one of the agents with a flash ability flashes the screen white, once, and everything returns.
   let eggPhase = 'idle', eggCounter = null;       // idle -> charging (only while you keep holding) -> flashing
@@ -713,6 +915,7 @@
     ring.style.transition = 'stroke-dashoffset 400ms ease-out';   // the ring drops back smoothly
     eggRunning = false;
     renderBattery();
+    layoutCards();
     setTimeout(() => { ring.style.transition = ''; }, 450);
   }
   function flashPhase(f) {
@@ -740,6 +943,7 @@
     eggRunning = false;
     $('battSub').hidden = false;
     renderBattery();
+    layoutCards();   // in case a card came or went meanwhile
   }
   const battTile = $('battTile');
   let eggTimer = null, eggX = 0, eggY = 0;

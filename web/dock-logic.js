@@ -177,6 +177,58 @@
       points: [[50, 108], [50, 50]] },                                              // thrown straight up
   ];
 
+  // Counts per app for the Notifications card. Only app names and counts: never message text.
+  function summarizeNotifications(items, maxRows = 3) {
+    const cap = n => (n > 99 ? '99+' : String(n));
+    const clean = (Array.isArray(items) ? items : [])
+      .filter(i => i && typeof i.app === 'string' && i.app.trim() && Number.isFinite(i.count) && Math.floor(i.count) > 0)
+      .map(i => ({ app: i.app.trim(), count: Math.floor(i.count) }))
+      .sort((a, b) => b.count - a.count || a.app.localeCompare(b.app));
+    const total = clean.reduce((sum, i) => sum + i.count, 0);
+    return {
+      total, totalLabel: cap(total),
+      rows: clean.slice(0, maxRows).map(i => ({ ...i, label: cap(i.count) })),
+      more: Math.max(0, clean.length - maxRows),
+    };
+  }
+
+  // ---- cards: the order is the user's; pages are built from it ----
+  const CARDS = ['battery', 'alarm', 'notifications', 'details', 'tomorrow', 'week'];
+  const FULL_PAGE = ['week'];   // these take a page to themselves; the others share, two to a page
+
+  // Any stored value to a complete order: unknown and repeated cards dropped, missing ones put back after the card that
+  // comes before them by default (so a card added in a later version turns up in a sensible place).
+  function normalizeCards(raw) {
+    const order = (Array.isArray(raw) ? raw : []).filter((id, i, all) => CARDS.includes(id) && all.indexOf(id) === i);
+    CARDS.forEach((id, i) => {
+      if (order.includes(id)) return;
+      order.splice(i === 0 ? 0 : order.indexOf(CARDS[i - 1]) + 1, 0, id);
+    });
+    return order;
+  }
+
+  // The order, minus cards with nothing to show, as pages: [['battery', 'alarm'], ['details'], ['week']].
+  function pagesOf(order, isShown = () => true) {
+    const pages = [];
+    let open = null;                       // a page with one card and room for another
+    for (const id of order.filter(isShown)) {
+      if (FULL_PAGE.includes(id)) { pages.push([id]); open = null; }
+      else if (open) { open.push(id); open = null; }
+      else { open = [id]; pages.push(open); }
+    }
+    return pages;
+  }
+
+  // The dragged card takes the target's place and the ones between shift along.
+  function moveCard(order, id, targetId) {
+    const from = order.indexOf(id), to = order.indexOf(targetId);
+    if (from < 0 || to < 0 || from === to) return order;
+    const next = order.slice();
+    next.splice(from, 1);
+    next.splice(to, 0, id);
+    return next;
+  }
+
   // ---- weather (Open-Meteo, no account needed) ----
   const IP_LOCATION_URL = 'https://get.geojs.io/v1/ip/geo.json';   // rough location from the internet connection
   const WEATHER_TEXT = [
@@ -292,6 +344,7 @@
   const DEFAULT_SETTINGS = {
     font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
     chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
+    cards: CARDS,
   };
 
   const validCity = c => (c && typeof c.name === 'string' && c.name.trim() && c.name.trim().length <= 60 && inRange(c.lat, 90) && inRange(c.lon, 180)
@@ -320,6 +373,7 @@
       reduceEffects: bool(r.reduceEffects, d.reduceEffects),
       unit: r.unit === 'F' ? 'F' : 'C',
       weatherCity: validCity(r.weatherCity),
+      cards: normalizeCards(r.cards),
     };
   }
 
@@ -330,7 +384,7 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

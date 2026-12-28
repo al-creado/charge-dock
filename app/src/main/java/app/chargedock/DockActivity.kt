@@ -19,6 +19,7 @@ class DockActivity : Activity() {
     private lateinit var battery: BatteryFeed
     private lateinit var alarm: AlarmFeed
     private lateinit var light: LightFeed
+    private lateinit var notifications: NotificationFeed
     private val barSwipe = BarSwipeDetector()
     private var resumed = false
 
@@ -29,7 +30,7 @@ class DockActivity : Activity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = DockWebViewFactory.create(
             this,
-            onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded() },
+            onPageLoaded = { battery.onPageLoaded(); alarm.onPageLoaded(); light.onPageLoaded(); notifications.onPageLoaded() },
             onExit = { finish() },
             onOpenClock = { ClockApp.open(this) },
             tryChargeToFull = { ChargeToFullHub.press() },   // needs notification access; otherwise the fallback below
@@ -40,6 +41,7 @@ class DockActivity : Activity() {
         battery = BatteryFeed(this, webView)
         alarm = AlarmFeed(this, webView)
         light = LightFeed(this, webView)
+        notifications = NotificationFeed(this, webView)
         setContentView(webView)
         hideSystemBars()
         // Back closes Settings first, then leaves the dock. From Android 13 back arrives as a callback; before that (or if
@@ -79,12 +81,14 @@ class DockActivity : Activity() {
         battery.start()
         alarm.start()
         light.start()
+        notifications.start()
     }
 
     override fun onStop() {
         battery.stop()
         alarm.stop()
         light.stop()
+        notifications.stop()
         super.onStop()
     }
 

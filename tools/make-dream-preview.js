@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
     window.setNextAlarm(new Date(2026, 10, 18, 6, 30).getTime());
   });
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
-  await page.addStyleTag({ content: '.bottom { display: none; } :root { --top-inset: var(--gap); }' });          // no buttons in the picture
+  await page.addStyleTag({ content: '.bottom { display: none; } :root { --top-inset: var(--gap); } .dock { gap: 0; }' });          // no buttons in the picture
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.resolve(__dirname, '..', 'app', 'src', 'main', 'res', 'drawable-nodpi', 'dream_preview.png') });
   await browser.close();

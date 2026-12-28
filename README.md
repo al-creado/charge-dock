@@ -32,7 +32,7 @@ Preview keeps the screen on while it is showing.
 
 ## Permissions
 
-Internet (for the weather line) and Expand status bar (an ordinary permission with no prompt, used only by the Charge to 100% button to pull the notification shade down). Notification access is optional and off until you turn it on: it lets the Charge to 100% button press your phone's own button for you. The app looks only at the labels of notification buttons to find that one button, never at titles or message text, and keeps and sends nothing. No list of your apps, no storage.
+Internet (for the weather line) and Expand status bar (an ordinary permission with no prompt, used only by the Charge to 100% button to pull the notification shade down). Notification access is optional and off until you turn it on: it gives the dock a Notifications card (how many each app has waiting) and lets the Charge to 100% button press your phone's own button for you. The app looks only at which app posted a notification and the labels of its buttons, never at titles or message text, and stores and sends nothing. No list of your apps, no storage.
 
 ## Keeping the dock over the lock screen
 
@@ -41,11 +41,17 @@ turn on **Lock screen** and then tap **Open dock**. While the dock is open, waki
 the lock screen. Swipe up to leave; the phone is still locked and asks for your PIN, fingerprint or face as usual.
 Nothing is unlocked by this. The screen saver already shows over the lock screen while charging.
 
+## Arranging the cards
+
+In Settings, **Arrange cards** shows the pages. Drag a card to where you want it; the order is saved as you go and **Reset** puts
+the usual one back. Two cards share a page and This week has one to itself. Cards with nothing to show (Tomorrow when offline,
+Notifications without access) are left out and return to their place later.
+
 ## Tomorrow, dark rooms and the Clock app
 
-- **Tomorrow** (page two, beside Battery details): tomorrow's high and low, the sky, the chance of rain, and sunrise and
+- **Tomorrow** (its own card): tomorrow's high and low, the sky, the chance of rain, and sunrise and
   sunset. It uses the same weather request as the temperature on the clock and needs no extra permission. When you are
-  offline the tile is hidden and Battery details fills the page.
+  offline the card is hidden and the others close up.
 - **Dim in a dark room** (Settings, on by default): the phone's light sensor dims the dock when the room is dark, even
   outside your dim hours, and brings it back when you turn a light on. It needs Auto-dim on. The sensor needs no permission.
 - **Tap the Next alarm tile** to open your phone's Clock app and set tomorrow's alarm.
@@ -64,7 +70,7 @@ the phone is plugged in but holding below full, that percentage is remembered on
 
 While the phone is paused at its limit a **Charge to 100%** button appears at the bottom left. Android gives apps no way to lift
 the phone's own limit, but the phone posts its own notification with a "Charge to full this time" button while it is paused.
-If you have turned on **Notification access** (front page, Charge to 100% button card), the button presses that notification button
+If you have turned on **Notification access** (front page, Notifications card), the button presses that notification button
 itself and the tile says "Asking your phone to charge to full". Without access it pulls the notification shade down so that
 notification is on screen to tap (or opens the battery settings if the shade will not open). The dock stops showing the mark
 until you unplug.
@@ -72,6 +78,7 @@ until you unplug.
 ## The tiles
 
 - **Battery**: charge level, and whether it is charging (Charging, Charging rapidly or Charging slowly, the phone's own wording, plus whether the power comes from a charger, USB or wireless), **Paused** (plugged in but holding at your charge limit) or full.
+- **Notifications** (only with notification access on): how many are waiting, and the busiest apps. Names and counts only.
 - **Next alarm**: the time of your phone's next alarm and how long until it rings. It reads the alarm clock directly,
   so it needs no permission.
 - **Battery details**: temperature (°C or °F in Settings), voltage and battery health.

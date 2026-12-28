@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -93,6 +93,7 @@ test('normalizeSettings returns defaults for missing or non-object input', () =>
   assert.deepEqual(DEFAULT_SETTINGS, {
     font: 'dot', theme: 'system', accent: '#d71921', hour12: false, autoDim: true, lightDim: true,
     chargeLimit: 0, dimStart: 22, dimEnd: 7, dimLevel: 30, weekStart: 1, red: false, reduceEffects: false, unit: 'C', weatherCity: null,
+    cards: ['battery', 'alarm', 'notifications', 'details', 'tomorrow', 'week'],
   });
 });
 
@@ -546,4 +547,55 @@ test('the charge limit setting is one of the steps, else Auto', () => {
   assert.equal(normalizeSettings({ chargeLimit: 80 }).chargeLimit, 80);
   assert.equal(normalizeSettings({ chargeLimit: 100 }).chargeLimit, 100);
   for (const bad of [77, 49, 101, -5, '80', NaN, null]) assert.equal(normalizeSettings({ chargeLimit: bad }).chargeLimit, 0, String(bad));
+});
+
+test('summarizeNotifications totals counts and lists the busiest apps first', () => {
+  assert.deepEqual(summarizeNotifications([]), { total: 0, totalLabel: '0', rows: [], more: 0 });
+  const s = summarizeNotifications([{ app: 'Mail', count: 1 }, { app: 'Messages', count: 2 }]);
+  assert.equal(s.total, 3);
+  assert.equal(s.totalLabel, '3');
+  assert.deepEqual(s.rows.map(r => [r.app, r.count]), [['Messages', 2], ['Mail', 1]]);
+  assert.equal(s.more, 0);
+});
+
+test('summarizeNotifications breaks ties by name and shows at most three apps', () => {
+  const s = summarizeNotifications([
+    { app: 'Zed', count: 1 }, { app: 'Alpha', count: 1 }, { app: 'Mail', count: 4 }, { app: 'Chat', count: 1 }, { app: 'Beta', count: 1 }]);
+  assert.deepEqual(s.rows.map(r => r.app), ['Mail', 'Alpha', 'Beta']);
+  assert.equal(s.more, 2, 'two more apps are not listed');
+  assert.equal(s.total, 8, 'but they still count in the total');
+});
+
+test('summarizeNotifications ignores bad entries and caps big numbers', () => {
+  const s = summarizeNotifications([null, undefined, 'x', {}, { app: '', count: 2 }, { app: 'X', count: 0 }, { app: 'Y', count: -3 }, { count: 3 }, { app: 'Z', count: NaN }, { app: 'W', count: '4' }, { app: 'Ok', count: 2.9 }]);
+  assert.deepEqual(s.rows.map(r => [r.app, r.count]), [['Ok', 2]]);
+  assert.equal(s.total, 2);
+  assert.equal(summarizeNotifications([{ app: 'Spam', count: 150 }]).totalLabel, '99+');
+  assert.equal(summarizeNotifications([{ app: 'Spam', count: 150 }]).rows[0].label, '99+');
+  assert.deepEqual(summarizeNotifications('nope'), { total: 0, totalLabel: '0', rows: [], more: 0 });
+});
+
+// ---- cards and pages ----
+test('normalizeCards keeps a saved order, drops junk and repeats, and puts missing cards back', () => {
+  assert.deepEqual(normalizeCards(null), CARDS);
+  assert.deepEqual(normalizeCards('nope'), CARDS);
+  const mine = ['week', 'tomorrow', 'battery', 'details', 'alarm', 'notifications'];
+  assert.deepEqual(normalizeCards(mine), mine);
+  assert.deepEqual(normalizeCards(['week', 'x', null, 'week', 'battery']).slice().sort(), CARDS.slice().sort(), 'every card exactly once');
+  assert.deepEqual(normalizeCards(['week', 'battery', 'alarm', 'details', 'tomorrow']), ['week', 'battery', 'alarm', 'notifications', 'details', 'tomorrow'], 'a new card goes after its usual neighbour');
+  assert.notEqual(normalizeCards(null), CARDS, 'never hands out the shared default list');
+});
+
+test('pagesOf puts two cards on a page and gives This week its own', () => {
+  assert.deepEqual(pagesOf(CARDS), [['battery', 'alarm'], ['notifications', 'details'], ['tomorrow'], ['week']]);
+  assert.deepEqual(pagesOf(CARDS, id => id !== 'notifications' && id !== 'tomorrow'), [['battery', 'alarm'], ['details'], ['week']], 'as before notifications came back');
+  assert.deepEqual(pagesOf(['battery', 'week', 'alarm', 'details']), [['battery'], ['week'], ['alarm', 'details']], 'cards never jump over This week');
+});
+
+test('moveCard shifts the cards in between, and ignores nonsense', () => {
+  assert.deepEqual(moveCard(['a', 'b', 'c', 'd'], 'a', 'c'), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(moveCard(['a', 'b', 'c', 'd'], 'd', 'b'), ['a', 'd', 'b', 'c']);
+  const same = ['a', 'b'];
+  assert.equal(moveCard(same, 'a', 'a'), same);
+  assert.equal(moveCard(same, 'a', 'z'), same);
 });

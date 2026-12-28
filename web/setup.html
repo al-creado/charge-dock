@@ -80,9 +80,9 @@
   </section>
 
   <section class="card" id="chargeCard" hidden>
-    <div class="card-head"><h2>Charge to 100% button</h2><span id="chargeStatus" data-state="unknown">&hellip;</span></div>
-    <p>If your phone pauses charging at a limit, the dock's <b>Charge to 100%</b> button can press your phone's own "Charge to full this time" button for you. That needs notification access.</p>
-    <p>Android then shows the app each notification as it arrives. The app looks only at the labels of notification buttons, to find that one button. It never reads your messages or notification text, and it stores and sends nothing. Without access, the button shows your phone's notification for you to tap instead.</p>
+    <div class="card-head"><h2>Notifications</h2><span id="chargeStatus" data-state="unknown">&hellip;</span></div>
+    <p>Optional. Notification access does two things: the dock gets a <b>Notifications</b> card with how many each app has waiting, and the <b>Charge to 100%</b> button can press your phone's own "Charge to full this time" button for you.</p>
+    <p>Android then shows the app each notification as it arrives. The app looks only at which app it came from and the labels of notification buttons. It never reads your messages or notification text, and it stores and sends nothing. Without access there is no such card, and the button shows your phone's notification for you to tap.</p>
     <button class="secondary" id="notifAccess">Notification access</button>
   </section>
 

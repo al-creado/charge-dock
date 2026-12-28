@@ -4,7 +4,7 @@ Tick each line pass or fail. Any fail is a bug to report.
 
 ## Install and preview
 - [ ] The APK installs and **Charge Dock** appears in the app list.
-- [ ] Opening the app shows the styled front page: dot-matrix title, a red **Open dock** button, and a start-when-charging card. There is no notifications card.
+- [ ] Opening the app shows the styled front page: dot-matrix title, a red **Open dock** button, and a start-when-charging card. The optional **Notifications** card says Off until you turn on access.
 - [ ] **Open dock** shows the dock while the phone is not charging.
 - [ ] **Open dock** shows the dock full screen and the screen stays on.
 - [ ] The battery tile shows the real percentage and says **Charging** when plugged in.
@@ -40,8 +40,15 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] **Battery details** shows a believable temperature and voltage that change as the phone charges. °C/°F in Settings changes it.
 - [ ] At your charge limit the Battery tile says **Paused**.
 
-## No notifications
-- [ ] The app asks for no notification access, and there is no "restricted setting" warning to get past.
+## Notifications (optional)
+- [ ] With access off, the dock has no Notifications card and nothing else is missing.
+- [ ] Turn access on from the front page and open the dock: a **Notifications** card appears with the right total and app names. It updates when one arrives or is cleared, and never shows any message text. Music and downloads are not counted.
+- [ ] The card also appears in the screen saver, and disappears again if you turn access off.
+
+## Arranging cards and the bottom buttons
+- [ ] Settings, **Arrange cards**, Edit: drag a card with your finger; the others move out of the way. Leave and reopen the dock: the order is kept, also in the screen saver. **Reset** restores it.
+- [ ] Back closes Arrange cards and shows the dock. A drag that goes upwards never closes the dock.
+- [ ] Night, Dim and the gear are easy to hit. Upright, Night and Dim are a moon and a sun.
 - [ ] Play Protect: tell me whether it still flags the app now that it only uses the internet permission.
 
 ## Overnight
@@ -54,7 +61,7 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Turning the switch on and then closing and reopening the app keeps it on.
 - [ ] Unplugged, the Battery tile shows only the percentage in its ring (no "Not charging" or "Plug in" words). Plug in and the words come back.
 - [ ] With **Settings** open, the back button or back gesture closes Settings and shows the dock page. A second back, from the dock page, leaves the dock. This works in **Open dock** and in the screen saver.
-- [ ] Online, page two shows **Battery details** and **Tomorrow** (high, low, sky, chance of rain, sunrise and sunset). Switch °C/°F and 12/24-hour in Settings and the tile follows. Offline (aeroplane mode), the Tomorrow tile disappears and Battery details fills the page.
+- [ ] Online, the pages include **Battery details** and **Tomorrow** (high, low, sky, chance of rain, sunrise and sunset). Switch °C/°F and 12/24-hour in Settings and the tile follows. Offline (aeroplane mode), the Tomorrow tile disappears and the others close up.
 - [ ] **Dim in a dark room** is on by default in Settings. Turn the room lights off and the dock dims within a few seconds even at midday; turn a light on and it comes back. With the switch off it does not react to the room.
 - [ ] Tapping the **Next alarm** tile opens your Clock app. Swiping across pages from that tile does not open it.
 - [ ] The front page and Settings feel like an Android app: the system font, round Material-style buttons, grouped Settings lists (Appearance, Time and weather, Night and dimming, Effects), a back arrow at the top left of Settings, and Material-style switches (outlined when off, filled with a bigger thumb when on). Only the app name on the front page and the dock itself keep the dot-matrix look.
@@ -63,7 +70,7 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] With your phone's charge limit on (for example 80%), let it charge to the limit once. The dock says **Paused**. Unplug and plug in again from a lower level: the ring shows a small white mark at 80% and the tile says "To 80%" (it learned the limit). In Settings, **Battery, Charge limit**, set 80% by hand and the mark appears straight away without learning.
 - [ ] While the phone is **Paused** at its limit, **Charge to 100%** appears at the bottom left. Press it: your notification shade pulls down and shows the phone's own "Charging paused. Charge to full this time" notification, and the dock says "Tap \"Charge to full this time\" in the notification". Tap that action: charging resumes and the dock shows Charging again with no limit mark for the rest of this charge. If the shade does not open, the battery settings open instead; tell me.
 - [ ] With the limit switched off and the phone charging past 80%, the dock forgets the learned limit.
-- [ ] The front page has a **Charge to 100% button** card with an Off/On pill and a **Notification access** button. Tap it: Android's notification access page opens (a sideloaded debug build may show a restricted-setting message; use App info, the three dots, Allow restricted settings). Turn on Charge Dock, come back: the pill says On.
+- [ ] The front page has a **Notifications** card with an Off/On pill and a **Notification access** button. Tap it: Android's notification access page opens (a sideloaded debug build may show a restricted-setting message; use App info, the three dots, Allow restricted settings). Turn on Charge Dock, come back: the pill says On.
 - [ ] With access On, let the phone pause at its limit, then press **Charge to 100%** in the dock: the tile says "Asking your phone to charge to full…" and within a few seconds the phone resumes charging by itself and the dock says Charging, without you touching the notification. Check your phone's notification disappears. With access Off it pulls down the shade instead.
 - [ ] Turn the access off again in Android's settings: nothing else in the dock changes.
 

@@ -20,13 +20,15 @@ WHAT YOU GET
 - Tomorrow: the high and low, chance of rain, sunrise and sunset
 - Battery details: temperature, voltage and battery health
 - This week: a quick look at the week
+- Notifications (optional): how many each app has waiting, never what they say
+- Arrange the cards in the order you like
 - Night mode that tints everything in the colour you choose, easy on the eyes in a dark room
 - Auto-dim at night, with your own hours and brightness, and it dims by itself in a dark room
 - Light, dark or follow-the-phone theme, 12 or 24-hour time, your choice of accent colour and font
 - Works in portrait and landscape, and turns with your phone
 
 PRIVATE BY DESIGN
-No accounts, no ads, no analytics. It asks for internet (for the weather line) and one ordinary permission that lets a button pull down your notification shade. Optionally, if you turn on notification access, the Charge to 100% button can press your phone's own "Charge to full this time" button for you: the app looks only at the labels of notification buttons, never at notification text, and keeps and sends nothing. Nothing about you is collected or shared.
+No accounts, no ads, no analytics. It asks for internet (for the weather line) and one ordinary permission that lets a button pull down your notification shade. Optionally, if you turn on notification access, the dock shows how many notifications each app has waiting, and the Charge to 100% button can press your phone's own "Charge to full this time" button for you: the app looks only at which app posted a notification and the labels of its buttons, never at notification text, and stores and sends nothing. Nothing about you is collected or shared.
 
 HOW TO SET UP
 Open Charge Dock, tap "Screen saver settings", choose Charge Dock and set "When to start" to "While charging". Swipe up to leave the dock.
