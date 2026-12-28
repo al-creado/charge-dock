@@ -32,6 +32,8 @@ async function open({ width = 915, height = 412, time, settings, rawStorage, ini
   if (init) await context.addInitScript(init);
   if (time) await page.clock.install({ time });
   await page.goto(PAGE_URL);
+  // Freeze the pretend clock: otherwise it also runs in real time between steps, and a slow CI machine misses short moments.
+  if (time) await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.waitForLoadState('load');
   return { page, context, problems, external, weatherRequests, network };
 }
@@ -2241,9 +2243,9 @@ for (const [w, h] of [[915, 412], [412, 915]]) {
   test(`after 10 idle seconds the buttons go and the cards fill the screen evenly at ${w}x${h}`, async () => {
     const { page, context } = await open({ width: w, height: h, time: DAY });
     const before = await page.locator('#stage').boundingBox();
-    await page.clock.runFor(9000);
+    await page.clock.runFor(8000);          // 9 seconds since the page opened
     assert.equal(await isQuiet(page), false);
-    await page.clock.runFor(1500);
+    await page.clock.runFor(2500);
     assert.equal(await isQuiet(page), true);
     await page.waitForTimeout(600);
     const after = await page.locator('#stage').boundingBox();
