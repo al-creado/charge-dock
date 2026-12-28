@@ -1,4 +1,9 @@
-New in 0.0.5:
-• Battery ring shows your charge limit (for example 80%)
-• Charge to 100% button while your phone is paused at its limit; with notification access it presses your phone's own "Charge to full this time" for you
-• Fixed: the dock no longer mistakes a hold at 98% for a limit
+New in 0.0.6:
+• Now playing card with play, pause and skip
+• Notifications card: how many each app has waiting
+• Arrange the cards in any order (Settings)
+• Wake light: brightens slowly before your alarm
+• Full by your alarm: tops up past your charge limit in time
+• This week shows the weather
+• Bigger buttons that fade away when idle
+• Charge to 100% is more reliable
