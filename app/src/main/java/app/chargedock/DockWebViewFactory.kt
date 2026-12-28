@@ -67,6 +67,7 @@ object DockWebViewFactory {
                 allowFileAccess = false
                 allowContentAccess = false
                 textZoom = 100
+                mediaPlaybackRequiresUserGesture = false   // holding the battery does not count as a tap, and its flash has a sound
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(

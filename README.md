@@ -79,8 +79,8 @@ only there while something is playing or paused.
 ## Look
 
 With the Dot font (the default) the clock and the numbers on the cards are dot matrices, lit dots among faint unlit ones, and the
-battery is a round 25 x 25 matrix like the Glyph Matrix: the level runs round the rim in your accent colour, a white mark shows
-the charge limit, and the leading dots pulse while charging. The Mono and Sans fonts keep plain numbers and the thin ring.
+battery is a round 25 x 25 matrix like the Glyph Matrix: the level runs round the rim in your accent colour, a white tick shows
+the charge limit with the stretch still to charge a little brighter, and the leading dots pulse while charging. The Mono and Sans fonts keep plain numbers and the thin ring.
 
 The dock keeps its Nothing dot-matrix look. The front page and Settings use the system font and Android-style
 (Material 3) parts: round buttons, grouped lists, outlined switches and a back arrow, with a small haptic tick on presses.

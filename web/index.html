@@ -92,7 +92,7 @@
   .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }   /* block: an inline svg left a gap under the circle, so the % sat lower than the ring's middle */
   .ring circle { fill: none; stroke-width: 7; }
   .ring .track { stroke: var(--surface-2); }
-  .ring .limit { stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; }   /* where the phone stops charging */
+  .ring line.limit { stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; }   /* where the phone stops charging */
   .ring .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .8s; }
   .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--dot); font-weight: var(--dot-weight); font-variation-settings: "ROND" 100; font-size: calc(var(--ring) * .24); }
   /* The dot-matrix look (with the Dot clock font): numbers are lit dots among unlit ones and the battery is a round matrix.
@@ -100,7 +100,9 @@
   .meter, .dots7 { display: none; }
   .dots7 circle, .meter circle { r: .3; fill: var(--fg); fill-opacity: .13; }
   .dots7 .on, .meter .digit, .meter .limit { r: .42; fill-opacity: 1; }
-  .meter .edge { fill-opacity: .2; }
+  .meter .edge { fill-opacity: .14; }
+  .meter .todo { fill-opacity: .42; }   /* still to charge, up to the limit */
+  .meter .limit { r: .46; }
   .meter .level, .meter .tip { r: .42; fill: var(--accent); fill-opacity: 1; }
   .meter .tip { animation: tip 2.4s steps(6) infinite; }   /* a few steps, not every frame: it runs all night */
   @keyframes tip { 50% { fill-opacity: .25; } }
@@ -301,6 +303,13 @@
   #resetSettings { display: block; width: 100%; margin-top: 24px; height: 48px; border-radius: 24px; background: var(--surface-2); color: var(--fg); font: 500 15px/1 var(--ui); }
 
   #flash { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 50%, #fff 0, #fff 55%, var(--tint, #fff) 135%); box-shadow: inset 0 0 18vmin var(--tint, transparent); opacity: 0; pointer-events: none; }
+  /* The orb has its own shape for each flash, leaves a trail, and pops into a ring. */
+  #orb[data-agent="breach"] { border-radius: 30%; }
+  #orb[data-agent="yoru"] { border-radius: 4px; rotate: 45deg; }
+  #orb[data-agent="skye"] { border-radius: 0 60% 60% 60%; rotate: 45deg; }
+  #orb[data-agent="kayo"] { border-radius: 6px; }
+  .trail { position: fixed; z-index: 98; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, var(--tint), transparent 70%); transform: translate(-50%, -50%); pointer-events: none; opacity: 0; }
+  .burst { position: fixed; left: 50%; top: 50%; z-index: 101; width: 20vmin; height: 20vmin; border: 1.2vmin solid var(--tint); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; }
   #orb { position: fixed; left: 50%; top: 50%; z-index: 99; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, var(--tint, #fff) 72%, transparent 100%); box-shadow: 0 0 24px 8px var(--tint, #fff); transform: translate(-50%, -50%); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .colon, .page { animation: none; } .stage, .dock { transition: none; } }
 </style>
@@ -1130,21 +1139,43 @@
     layoutCards();
     setTimeout(() => { ring.style.transition = ''; }, 450);
   }
+  // Follows the phone's media volume, and is much quieter while the dock is dimmed. No sound is better than an error.
+  function playFlash(f) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const secs = DockLogic.flashSound(ctx, f, $('dock').classList.contains('dim') ? .2 : 1);
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      setTimeout(() => ctx.close().catch(() => {}), secs * 1000 + 300);
+    } catch (e) {}
+  }
   function flashPhase(f) {
     const flash = $('flash'), orb = $('orb');
     flash.dataset.agent = f.id;
     flash.style.setProperty('--tint', f.tint);
     orb.style.setProperty('--tint', f.tint);
+    orb.dataset.agent = f.id;
     orb.hidden = false;
+    playFlash(f);
     if (orb.animate) {
       orb.animate(
         f.points.map(([x, y, scale = 1]) => ({ left: x + '%', top: y + '%', transform: 'translate(-50%, -50%) scale(' + scale + ')' })),
         { duration: f.windup, easing: 'ease-in', fill: 'forwards' });
+      for (let i = 1; i <= 7; i++) {           // the same path, a little later and fainter each time
+        const t = document.createElement('i'); t.className = 'trail'; t.style.setProperty('--tint', f.tint); document.body.append(t);
+        t.animate(f.points.map(([x, y, scale = 1]) => ({ left: x + '%', top: y + '%', opacity: .7 - i * .08, transform: 'translate(-50%, -50%) scale(' + scale * (1.1 - i * .09) + ')' })),
+          { duration: f.windup, delay: i * 28, easing: 'ease-in' });
+        setTimeout(() => t.remove(), f.windup);
+      }
     }
     setTimeout(() => {
       orb.hidden = true;                      // 2. the orb pops...
       flash.style.transition = 'none';
       flash.style.opacity = '1';              // ...and the screen goes white once
+      if (flash.animate) {                     // a ring in the flash's colour spreads as the white fades
+        const r = document.createElement('i'); r.className = 'burst'; r.style.setProperty('--tint', f.tint); document.body.append(r);
+        r.animate([{ opacity: .9, transform: 'translate(-50%, -50%) scale(.2)' }, { opacity: 0, transform: 'translate(-50%, -50%) scale(9)' }], { duration: f.hold + f.fade * .6, easing: 'ease-out' });
+        setTimeout(() => r.remove(), f.hold + f.fade);
+      }
       setTimeout(() => { flash.style.transition = 'opacity ' + f.fade + 'ms ease-out'; flash.style.opacity = '0'; }, f.hold);
       setTimeout(() => { delete flash.dataset.agent; endEgg(); }, f.hold + f.fade);
     }, f.windup);

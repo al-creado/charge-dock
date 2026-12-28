@@ -649,3 +649,17 @@ test('meterDots lights the rim clockwise in step with the level', () => {
   assert.equal(count(-1, 'level'), 0);
   assert.ok(count(-1, 'digit') > 0, 'unknown shows dashes');
 });
+
+test('the limit is a thin tick at every setting, with the stretch still to charge in between', () => {
+  for (let limit = 50; limit <= 95; limit += 1) {
+    const dots = meterDots(.27, limit, true), tick = dots.filter(d => d.kind === 'limit');
+    assert.ok(tick.length >= 2 && tick.length <= 4, `${limit}%: ${tick.length} dots`);
+    for (const d of tick) {
+      const a = (Math.atan2(d.x - 12, 12 - d.y) * 180 / Math.PI + 360) % 360;
+      assert.ok(Math.abs(a - limit * 3.6) < 4, `${limit}%: dot at ${a}`);
+    }
+    assert.ok(dots.some(d => d.kind === 'todo'));
+  }
+  assert.equal(meterDots(.27, null, true).some(d => d.kind === 'todo'), false, 'no limit, nothing marked');
+  assert.equal(meterDots(.9, 80, true).some(d => d.kind === 'todo' || d.kind === 'limit'), false);
+});

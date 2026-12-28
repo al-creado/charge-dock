@@ -369,6 +369,41 @@
     return Math.round(start + (100 - start) * t);
   }
 
+  // The sound of a flash, made on the spot from tones and noise (no recordings): a wind-up of its own for each one, then a
+  // bang and a ringing that fades with the white. Works with any AudioContext; returns how long it lasts in seconds.
+  function flashSound(ctx, f, volume = 1) {
+    const t0 = ctx.currentTime + .02, up = f.windup / 1000, bang = t0 + up, tail = (f.hold + f.fade) / 1000;
+    const out = ctx.createGain(); out.gain.value = .5 * volume; out.connect(ctx.destination);
+    const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 1.5), ctx.sampleRate), data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const env = (at, len, peak, attack = .01) => {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + Math.min(attack, len * .9)); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+      g.connect(out); return g;
+    };
+    const tone = (type, from, to, at, len, peak, attack) => {
+      const o = ctx.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + len);
+      o.connect(env(at, len, peak, attack)); o.start(at); o.stop(at + len);
+    };
+    const hiss = (type, from, to, at, len, peak, attack, q = 1) => {
+      const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true;
+      b.type = type; b.Q.value = q; b.frequency.setValueAtTime(from, at); b.frequency.exponentialRampToValueAtTime(to, at + len);
+      s.connect(b); b.connect(env(at, len, peak, attack)); s.start(at); s.stop(at + len);
+    };
+    ({
+      phoenix: () => { hiss('bandpass', 300, 2200, t0, up, .7, up * .8); tone('sawtooth', 70, 160, t0, up, .12, up * .7); },            // a roar of fire
+      breach: () => { tone('sawtooth', 45, 130, t0, up, .4, up * .8); hiss('lowpass', 120, 900, t0, up, .6, up * .8); },                 // the ground shaking
+      yoru: () => { [0, .33, .66].forEach((p, i) => tone('triangle', 900 + i * 260, 500 + i * 200, t0 + up * p, .16, .4)); },             // three bounces
+      skye: () => { [0, .4].forEach(p => tone('sine', 900, 2100, t0 + up * p, up * .38, .35, .05)); hiss('highpass', 2500, 5000, t0, up, .1, up * .6); },   // a bird's call
+      kayo: () => { [0, .3, .54, .72, .86].forEach(p => tone('square', 1250, 1250, t0 + up * p, .045, .18)); },                         // beeps speeding up
+    }[f.id] || (() => {}))();
+    hiss('lowpass', 7000, 250, bang, .5, .9, .004);
+    tone('sine', 150, 42, bang, .4, .7, .004);
+    tone('sine', 3100, 3000, bang, tail, .1, .02);
+    return up + tail;
+  }
+
   // rand is a number in [0, 1). Never returns lastAgent, so the same flash does not come twice in a row.
   function pickFlash(rand, lastAgent) {
     const pool = FLASHES.filter(f => f.agent !== lastAgent);
@@ -444,7 +479,8 @@
     return [0, 1, 2, 3, 4, 5, 6].map(y => chars.map(c => GLYPHS[c][y]).join('0'));
   }
   // The round battery meter: 25 x 25 dots cut to a circle. Each dot is { x, y, kind }: 'off', 'edge' (unlit rim), 'digit',
-  // 'level' (lit rim, clockwise from the top), 'tip' (its last few dots, which pulse while charging) or 'limit'.
+  // 'level' (lit rim, clockwise from the top), 'tip' (its last few dots, which pulse while charging), 'todo' (still to charge, up to
+  // the limit) or 'limit' (the tick where the phone stops).
   const METER = 25;
   function meterDots(level, limit, charging) {
     const known = Number.isFinite(level) && level >= 0, lv = known ? Math.min(level, 1) : 0, mid = (METER - 1) / 2;
@@ -457,7 +493,13 @@
       if (d > 10.55) {
         const angle = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
         kind = angle < end || lv === 1 ? (charging && lv < 1 && angle > end - 13 ? 'tip' : 'level') : 'edge';
-        if (Number.isFinite(limit) && lv < limit / 100 && Math.abs(angle - limit * 3.6) < 4.2) kind = 'limit';
+        if (Number.isFinite(limit) && lv < limit / 100) {
+          if (kind === 'edge' && angle < limit * 3.6) kind = 'todo';
+        }
+      }
+      if (d > 9.4 && Number.isFinite(limit) && lv < limit / 100) {      // the dots on the line from the middle to the limit: a thin tick
+        const a = limit * 3.6 * Math.PI / 180;
+        if (Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < .5 && dx * Math.sin(a) - dy * Math.cos(a) > 0) kind = 'limit';
       }
       if (rows[y - oy] && rows[y - oy][x - ox] === '1') kind = 'digit';
       out.push({ x, y, kind });
@@ -465,7 +507,7 @@
     return out;
   }
 
-  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -86,3 +86,5 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] The battery is a round panel of dots with the number in the middle; the lit rim matches the level and its last dots pulse while charging. Your charge limit is a white mark on the rim.
 - [ ] The clock, alarm and temperatures are lit dots among faint ones. The faint dots are not distracting in a dark room; if they are, tell me.
 - [ ] Settings, clock font Mono or Sans: plain numbers and the thin ring come back.
+- [ ] The charge limit is a thin white tick on the rim, and the dots between your level and the tick are a little brighter than the rest.
+- [ ] Turn the media volume up and hold the battery card for the full charge-up: the flash has a sound. It is much quieter while the dock is dimmed, and silent with the media volume at zero.

@@ -2451,3 +2451,47 @@ test('the dot meter is centred: round, and symmetrical in its card when unplugge
   assert.ok(r.sq < 1 && r.off < 1, JSON.stringify(r));
   await context.close();
 });
+
+test('the limit tick on the dot meter is drawn as plain dots, without the outline of the old ring', async () => {
+  const { page, context } = await open({ width: 412, height: 915, time: DAY, settings: { chargeLimit: 80 } });
+  await page.evaluate(() => window.setBattery(0.27, true, 1800, true, 'ac', 'fast'));
+  const r = await page.evaluate(() => [...document.querySelectorAll('#meter circle')].map(c => { const s = getComputedStyle(c); return [s.stroke, parseFloat(s.r)]; }));
+  assert.ok(r.every(([stroke, size]) => stroke === 'none' && size <= .5), JSON.stringify(r.find(([a, b]) => a !== 'none' || b > .5)));
+  await context.close();
+});
+
+test('every flash has its own sound: audible, not clipped, and silent again at the end', async () => {
+  const { page, context, problems } = await open();
+  const all = await page.evaluate(async () => {
+    const out = [];
+    for (const f of DockLogic.FLASHES) {
+      const ctx = new OfflineAudioContext(1, 44100 * 4, 44100), secs = DockLogic.flashSound(ctx, f), d = (await ctx.startRendering()).getChannelData(0);
+      const peak = (a, b) => { let m = 0; for (let i = Math.floor(a * 44100); i < Math.min(d.length, b * 44100); i++) m = Math.max(m, Math.abs(d[i])); return m; };
+      out.push({ id: f.id, secs, windup: peak(0, f.windup / 1000), bang: peak(f.windup / 1000, f.windup / 1000 + .3), after: peak(secs + .1, 4) });
+    }
+    return out;
+  });
+  for (const s of all) {
+    assert.ok(s.windup > .03, `${s.id} wind-up ${s.windup}`);
+    assert.ok(s.bang > s.windup && s.bang <= 1, `${s.id} bang ${s.bang}`);
+    assert.ok(s.after < .001, `${s.id} ends`);
+  }
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('the flash plays a sound once, only after the ring is full, and cleans up its trail and ring', async () => {
+  const { page, context, problems } = await open({ time: DAY, init: () => { Math.random = () => 0; window.__sounds = 0; const A = window.AudioContext; window.AudioContext = class extends A { constructor() { super(); window.__sounds++; } }; } });
+  await page.evaluate(() => window.setBattery(0.82, true, 2280));
+  await press(page, '#battTile');
+  await page.clock.runFor(HOLD + 900);
+  assert.equal(await page.evaluate(() => window.__sounds), 0);
+  await page.clock.runFor(CHARGE - 900 + 100);
+  assert.equal(await page.evaluate(() => window.__sounds), 1);
+  await page.clock.runFor(6000);
+  assert.equal(await page.evaluate(() => window.__sounds), 1);
+  assert.equal(await page.locator('.trail, .burst').count(), 0);
+  assert.deepEqual(problems, []);
+  await page.mouse.up();
+  await context.close();
+});
