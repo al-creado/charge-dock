@@ -6,8 +6,10 @@ package app.chargedock
  * narrow: a button about charging to full, this time. Any other notification button is ignored.
  */
 object ChargeAction {
+    private val SPACES = Regex("[\\s\\u00a0\\u202f]+")   // line breaks and no-break spaces count as spaces
+
     fun isChargeToFull(label: CharSequence?): Boolean {
-        val text = label?.toString()?.lowercase()?.trim() ?: return false
+        val text = label?.toString()?.lowercase()?.replace(SPACES, " ")?.trim() ?: return false
         if (text.isEmpty() || text.length > 60) return false   // a button label, not a paragraph
         return "full this time" in text || "charge to full" in text || "charge fully" in text
     }

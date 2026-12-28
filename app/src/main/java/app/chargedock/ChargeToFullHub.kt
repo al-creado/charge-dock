@@ -12,8 +12,13 @@ object ChargeToFullHub {
 
     fun clear() = holder.clear()
 
+    /** Looks through the notifications on screen now; set by the listener while Android has it connected. */
+    @Volatile
+    var rescan: (() -> Unit)? = null
+
     /** True if the button was pressed. False if there is no such button on screen (or it has been cancelled). */
     fun press(): Boolean {
+        rescan?.invoke()   // a fresh look, in case the notification was missed or replaced
         val action = holder.get() ?: return false
         return try {
             action.send()

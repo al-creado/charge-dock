@@ -731,6 +731,7 @@
   // The charge limit: from Settings, or learned from the phone holding below full (kept on this phone, never sent anywhere).
   let learnedLimit = null, fullThisTime = false, pressedForYou = false;
   try { const v = parseInt(localStorage.getItem('charge-dock-learned-limit'), 10); learnedLimit = Number.isInteger(v) ? v : null; } catch (e) {}
+  let notifAccess = null;      // whether the app has notification access; null until it says
   const canChargeToFull = () => !!(window.DockHost && typeof window.DockHost.chargeToFull === 'function');
   function renderBattery() {
     const [level, charging, secsToFull, pluggedIn, source, speed] = lastBattery;
@@ -742,7 +743,9 @@
     const limitShown = pluggedIn && Number.isFinite(level) && level >= 0 && limit !== null && !fullThisTime ? limit : null;   // only once there is a real reading
     const t = DockLogic.batteryText(level, charging, secsToFull, pluggedIn, source, speed, limitShown);
     const paused = pluggedIn && !charging && Number.isFinite(level) && level >= 0 && level < 1;   // the phone is holding below full
-    if (paused && fullThisTime) t.sub = pressedForYou ? 'Asking your phone to charge to full\u2026' : 'Tap "Charge to full this time" in the notification';
+    if (paused && fullThisTime) t.sub = pressedForYou ? 'Asking your phone to charge to full\u2026'
+      : notifAccess === false ? 'For one tap, turn on Notifications in the app'      // why the shade opened instead
+      : 'Tap "Charge to full this time" in the notification';
     const mark = $('ringLimit');
     mark.style.display = limitShown === null ? 'none' : '';
     if (limitShown !== null) mark.setAttribute('transform', 'rotate(' + limitShown * 3.6 + ' 50 50)');
@@ -872,6 +875,7 @@
   }
   window.setNotifications = items => { renderNotifications(items); $('notifTile').hidden = false; layoutCards(); };
   window.setNotificationAccess = granted => {
+    notifAccess = !!granted;
     if (!granted) renderNotifications([]);
     $('notifTile').hidden = !granted;
     layoutCards();

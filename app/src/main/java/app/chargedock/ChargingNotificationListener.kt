@@ -1,6 +1,8 @@
 package app.chargedock
 
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
@@ -15,11 +17,13 @@ import android.service.notification.StatusBarNotification
  */
 class ChargingNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
+        ChargeToFullHub.rescan = { active()?.forEach(::remember) }
         active()?.forEach(::remember)
         recount()
     }
 
     override fun onListenerDisconnected() {
+        ChargeToFullHub.rescan = null
         ChargeToFullHub.clear()
         NotificationHub.update(emptyList())
     }
@@ -59,6 +63,18 @@ class ChargingNotificationListener : NotificationListenerService() {
             if (ChargeAction.isChargeToFull(button.title)) {
                 button.actionIntent?.let { ChargeToFullHub.set(sbn.key, it) }
                 return
+            }
+        }
+    }
+
+    companion object {
+        /** Android sometimes leaves the listener disconnected after an app update, even with access on. Ask for it back. */
+        fun reconnectIfNeeded(context: Context) {
+            if (ChargeToFullHub.rescan != null) return
+            try {
+                NotificationListenerService.requestRebind(ComponentName(context, ChargingNotificationListener::class.java))
+            } catch (e: RuntimeException) {
+                // Nothing more to do: the button falls back to pulling the notification shade down.
             }
         }
     }

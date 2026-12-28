@@ -14,6 +14,7 @@ class NotificationFeed(private val context: Context, private val webView: WebVie
         if (started) return
         started = true
         NotificationHub.addListener(listener)
+        if (granted()) ChargingNotificationListener.reconnectIfNeeded(context)
         push()
     }
 
@@ -28,9 +29,11 @@ class NotificationFeed(private val context: Context, private val webView: WebVie
         push()
     }
 
+    private fun granted() = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
     private fun push() {
         if (!pageLoaded) return
-        val granted = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+        val granted = granted()
         webView.evaluateJavascript(AccessJs.script(granted), null)
         if (granted) webView.evaluateJavascript(NotificationJs.script(NotificationHub.latest), null)
     }

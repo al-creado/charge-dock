@@ -2217,3 +2217,18 @@ test('the Asking hint goes away when unplugged', async () => {
   assert.notEqual(await battSub(page), 'Asking your phone to charge to full\u2026');
   await context.close();
 });
+
+test('with notification access off, Charge to 100% says how to make it one tap, and the words fit', async () => {
+  for (const [width, height] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+    const { page, context } = await open({ width, height, time: DAY, init: limitHost });
+    await page.evaluate(() => { window.setNotificationAccess(false); window.setBattery(0.8, false, -1, true, 'charger', ''); });
+    await page.click('#fullBtn');
+    assert.equal(await page.textContent('#battSub'), 'For one tap, turn on Notifications in the app');
+    await settled(page);
+    const r = await page.evaluate(() => { const s = document.getElementById('battSub').getBoundingClientRect(), t = document.getElementById('battTile').getBoundingClientRect(); return s.bottom <= t.bottom && s.right <= t.right && s.left >= t.left; });
+    assert.ok(r, `fits at ${width}x${height}`);
+    await page.evaluate(() => { window.setNotificationAccess(true); window.setBattery(0.8, false, -1, true, 'charger', ''); });
+    assert.match(await page.textContent('#battSub'), /in the notification/);
+    await context.close();
+  }
+});

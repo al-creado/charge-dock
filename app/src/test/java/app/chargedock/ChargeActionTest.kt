@@ -11,6 +11,7 @@ class ChargeActionTest {
     fun recognisesTheNothingButton() {
         assertTrue(ChargeAction.isChargeToFull("Charge to full this time"))
         assertTrue(ChargeAction.isChargeToFull("  CHARGE TO FULL THIS TIME  "))
+        assertTrue(ChargeAction.isChargeToFull("Charge to\u00a0full\nthis time"))
         assertTrue(ChargeAction.isChargeToFull("Charge to full"))
         assertTrue(ChargeAction.isChargeToFull("Charge fully this time"))
     }
