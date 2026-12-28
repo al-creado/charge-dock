@@ -1,5 +1,4 @@
-New in 0.0.8:
-• No changes to the app since 0.0.7, only a new version number
-• From 0.0.7: dot-matrix look for the clock, alarm and temperatures
-• From 0.0.7: round dot battery meter in your colour, with a mark at your charge limit
-• From 0.0.7: dotted progress line for music
+New in 0.0.9:
+• Fixed: the charge limit mark on the battery meter looked like a white blob, now it is a thin tick
+• The dots still to charge, up to your limit, are a little brighter
+• The hidden battery surprise has new light effects, one more variation and sound (it follows your media volume)
