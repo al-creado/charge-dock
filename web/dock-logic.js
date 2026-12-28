@@ -176,6 +176,8 @@
       points: [[-4, 35], [15, 52], [32, 28], [50, 50]] },                           // glides in
     { id: 'kayo',    agent: 'KAY/O',   ability: 'FLASH/drive',   tint: '#2fd0ff', windup: 500, hold: 450, fade: 1700,
       points: [[50, 108], [50, 50]] },                                              // thrown straight up
+    { id: 'hush',    agent: 'Hush',    ability: 'Flashbulb',     tint: '#f02fc0', windup: 850, hold: 400, fade: 1500,
+      points: [[96, 70], [80, 52], [68, 36], [56, 22], [30, 26], [34, 44], [50, 50]] },   // thrown one way, then steered back sharply
   ];
 
   // Counts per app for the Notifications card. Only app names and counts: never message text.
@@ -397,10 +399,13 @@
       yoru: () => { [0, .33, .66].forEach((p, i) => tone('triangle', 900 + i * 260, 500 + i * 200, t0 + up * p, .16, .4)); },             // three bounces
       skye: () => { [0, .4].forEach(p => tone('sine', 900, 2100, t0 + up * p, up * .38, .35, .05)); hiss('highpass', 2500, 5000, t0, up, .1, up * .6); },   // a bird's call
       kayo: () => { [0, .3, .54, .72, .86].forEach(p => tone('square', 1250, 1250, t0 + up * p, .045, .18)); },                         // beeps speeding up
+      hush: () => { hiss('bandpass', 5200, 3800, t0, .04, .5, .002, 6); tone('sine', 520, 460, t0, up * .5, .3, .06); tone('sine', 460, 1500, t0 + up * .48, up * .4, .35, .03); tone('triangle', 2600, 2500, t0 + up * .48, .07, .25, .003); },   // a pin click, then a glass hum that bends as it is steered, then a held breath
     }[f.id] || (() => {}))();
+    hiss('highpass', 3000, 6000, bang, .07, .6, .001);          // the crack
     hiss('lowpass', 7000, 250, bang, .5, .9, .004);
     tone('sine', 150, 42, bang, .4, .7, .004);
-    tone('sine', 3100, 3000, bang, tail, .1, .02);
+    tone('sine', 3100, 3000, bang, tail, .13, .02);              // ringing ears: two close notes that beat against each other
+    tone('sine', 3112, 3009, bang + .03, tail - .03, .09, .02);
     return up + tail;
   }
 

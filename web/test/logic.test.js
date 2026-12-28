@@ -221,6 +221,7 @@ test('the flash list is the agents with flash abilities', () => {
     ['Yoru', 'Blindside'],
     ['Skye', 'Guiding Light'],
     ['KAY/O', 'FLASH/drive'],
+    ['Hush', 'Flashbulb'],
   ]);
 });
 
@@ -234,8 +235,8 @@ test('every flash is a single gentle pulse: short hold, long fade, never a strob
 
 test('pickFlash maps the random number onto the list', () => {
   assert.equal(pickFlash(0, null).agent, 'Phoenix');
-  assert.equal(pickFlash(0.999999, null).agent, 'KAY/O');
-  assert.equal(pickFlash(0.5, null).agent, 'Yoru');
+  assert.equal(pickFlash(0.999999, null).agent, 'Hush');
+  assert.equal(pickFlash(0.5, null).agent, 'Skye');
 });
 
 test('pickFlash never repeats the previous agent', () => {
@@ -246,7 +247,7 @@ test('pickFlash never repeats the previous agent', () => {
 });
 
 test('every flash has an id, a tint colour and a flight path that ends at the screen centre', () => {
-  assert.deepEqual(FLASHES.map(f => f.id), ['phoenix', 'breach', 'yoru', 'skye', 'kayo']);
+  assert.deepEqual(FLASHES.map(f => f.id), ['phoenix', 'breach', 'yoru', 'skye', 'kayo', 'hush']);
   for (const f of FLASHES) {
     assert.match(f.tint, /^#[0-9a-f]{6}$/i, f.id);
     assert.ok(f.points.length >= 2, `${f.id} has a path`);

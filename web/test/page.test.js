@@ -747,9 +747,9 @@ test('holding the battery tile for two seconds charges the ring to 100%, an orb 
   await context.close();
 });
 
-for (const [i, id, tint, windup] of [[0, 'phoenix', '#ff7a1a', 700], [1, 'breach', '#ffb21e', 350], [2, 'yoru', '#4a7dff', 900], [3, 'skye', '#4be08a', 550], [4, 'kayo', '#2fd0ff', 500]]) {
+for (const [i, id, tint, windup] of [[0, 'phoenix', '#ff7a1a', 700], [1, 'breach', '#ffb21e', 350], [2, 'yoru', '#4a7dff', 900], [3, 'skye', '#4be08a', 550], [4, 'kayo', '#2fd0ff', 500], [5, 'hush', '#f02fc0', 850]]) {
   test(`${id} flashes with its own colour`, async () => {
-    const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 15), init: () => { Math.random = () => 0.1 + 0.2 * Number(window.name || 0); } });
+    const { page, context } = await open({ time: new Date(2026, 10, 17, 12, 15), init: () => { Math.random = () => (Number(window.name || 0) + 0.5) / 6; } });
     await page.evaluate(n => { window.name = String(n); }, i);
     await page.evaluate(() => window.setBattery(0.82, true, 2280));
     await press(page, '#battTile');
