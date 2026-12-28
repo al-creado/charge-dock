@@ -1555,8 +1555,8 @@ for (const hour12 of [false, true]) {
 
 // ---- the % in the battery ring sits in the middle of the circle ----
 for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
-  test(`the % is centred in the battery ring at ${w}x${h}`, async () => {
-    const { page, context } = await open({ width: w, height: h, time: DAY });
+  test(`with the Mono font the % is centred in the battery ring at ${w}x${h}`, async () => {
+    const { page, context } = await open({ width: w, height: h, time: DAY, settings: { font: 'mono' } });
     await page.evaluate(() => window.setBattery(0.82, true, 2280));
     await page.evaluate(() => document.fonts.ready);
     await settled(page);
@@ -2039,7 +2039,7 @@ test('unplugged, there is no mark and no words, just the percentage', async () =
 
 test('the mark is on top of the ring and inside the tile at every size', async () => {
   for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
-    const { page, context } = await open({ width: w, height: h, time: DAY, settings: { chargeLimit: 80 } });
+    const { page, context } = await open({ width: w, height: h, time: DAY, settings: { chargeLimit: 80, font: 'mono' } });
     await page.evaluate(() => window.setBattery(0.5, true, 1800, true, 'ac', 'fast'));
     await settled(page);
     const r = await page.evaluate(() => { const t = document.getElementById('battTile'), m = document.getElementById('ringLimit').getBoundingClientRect(), tile = t.getBoundingClientRect(), ring = document.querySelector('.ring').getBoundingClientRect(); return { clipped: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1, inRing: m.left >= ring.left - 1 && m.right <= ring.right + 1 && m.top >= ring.top - 1 && m.bottom <= ring.bottom + 1, inTile: m.left >= tile.left && m.right <= tile.right }; });
@@ -2383,4 +2383,69 @@ test('the wake light stops if the alarm is cancelled or Dim is pressed, and is o
     }
     await context.close();
   }
+});
+
+// ---- the dot-matrix look ----
+const seenDots = page => page.evaluate(() => {
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display !== 'none'; };
+  return { meter: vis(document.getElementById('meter')), ring: vis(document.getElementById('ringFill').closest('svg')), panels: [...document.querySelectorAll('.time .dots7')].filter(vis).length, lit: [...document.querySelectorAll('.time .dots7')].map(s => s.querySelectorAll('.on').length), hh: document.getElementById('hh').textContent };
+});
+const kinds = page => page.evaluate(() => { const n = {}; document.querySelectorAll('#meter circle').forEach(c => { const k = c.getAttribute('class'); n[k] = (n[k] || 0) + 1; }); return n; });
+
+test('with the Dot font the clock, cards and battery are dot matrices; Mono and Sans keep plain numbers and the ring', async () => {
+  const { page, context, problems } = await open({ time: DAY });
+  await page.evaluate(() => window.setBattery(0.5, true, 1800, true, 'ac', 'fast'));
+  let s = await seenDots(page);
+  assert.equal(s.meter, true); assert.equal(s.ring, false); assert.equal(s.panels, 3);
+  assert.ok(s.lit.every(n => n > 1)); assert.match(s.hh, /^\d\d$/, 'the real text stays for screen readers');
+  for (const font of ['mono', 'sans']) {
+    await page.evaluate(f => { document.documentElement.dataset.font = f; }, font);
+    s = await seenDots(page);
+    assert.deepEqual([s.meter, s.ring, s.panels], [false, true, 0], font);
+  }
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('the dot meter follows the level, marks the limit, and pulses only while charging', async () => {
+  const { page, context } = await open({ time: DAY, settings: { chargeLimit: 80 } });
+  await page.evaluate(() => window.setBattery(0.25, true, 1800, true, 'ac', 'fast'));
+  const low = await kinds(page);
+  assert.ok(low.tip > 0 && low.limit > 0 && low.digit > 0, JSON.stringify(low));
+  await page.evaluate(() => window.setBattery(0.75, false, -1, false, '', ''));
+  const high = await kinds(page);
+  assert.equal(high.tip, undefined); assert.equal(high.limit, undefined, 'no mark when unplugged');
+  assert.ok(high.level > 2 * (low.level + low.tip));
+  await page.evaluate(() => window.setBattery(1, true, -1, true, 'ac', ''));
+  const full = await kinds(page);
+  assert.equal(full.edge, undefined, 'full: every rim dot is lit'); assert.equal(full.tip, undefined);
+  await context.close();
+});
+
+for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
+  test(`dot panels and the meter stay clear of the labels and inside their tiles at ${w}x${h}`, async () => {
+    for (const settings of [{ hour12: false }, { hour12: true }]) {
+      const { page, context } = await open({ width: w, height: h, time: new Date(2026, 10, 17, 22, 48), settings: { ...settings, autoDim: false } });
+      await page.evaluate(() => { window.setBattery(1, true, 1800, true, 'ac', 'fast'); window.setNextAlarm(Date.now() + 3600000 * 13); window.setBatteryDetails(38.8, 4210, 2); });
+      for (const quiet of [false, true]) {
+        if (quiet) { await page.clock.runFor(11000); await page.waitForTimeout(700); }
+        await settled(page);
+        const bad = await page.evaluate(() => [...document.querySelectorAll('.dots7, .meter')].filter(e => e.getBoundingClientRect().width).flatMap(e => {
+          const r = e.getBoundingClientRect(), tile = e.closest('.tile'), t = tile.getBoundingClientRect(), l = tile.querySelector('.label'), top = l ? l.getBoundingClientRect().bottom : t.top;
+          return r.left < t.left || r.right > t.right || r.top < top - 1 || r.bottom > t.bottom ? [tile.id || 'clock', Math.round(r.top - top), Math.round(t.right - r.right), Math.round(t.bottom - r.bottom)].join(' ') : [];
+        }));
+        assert.deepEqual(bad, [], JSON.stringify(settings) + (quiet ? ' quiet' : ''));
+      }
+      await context.close();
+    }
+  });
+}
+
+test('the dot meter is centred: round, and symmetrical in its card when unplugged', async () => {
+  const { page, context } = await open({ width: 412, height: 915, time: DAY });
+  await page.evaluate(() => window.setBattery(0.64, false, -1, false, '', ''));
+  await settled(page);
+  const r = await page.evaluate(() => { const m = document.getElementById('meter').getBoundingClientRect(), t = document.getElementById('battTile').getBoundingClientRect(); return { sq: Math.abs(m.width - m.height), off: Math.abs((m.left + m.right) / 2 - (t.left + t.right) / 2) }; });
+  assert.ok(r.sq < 1 && r.off < 1, JSON.stringify(r));
+  await context.close();
 });

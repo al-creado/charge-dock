@@ -94,12 +94,36 @@
   .ring .track { stroke: var(--surface-2); }
   .ring .limit { stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; }   /* where the phone stops charging */
   .ring .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .8s; }
-  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--dot); font-weight: var(--dot-weight); font-variation-settings: "ROND" 100; font-size: calc(var(--ring) * .24); transform: translateX(.06em); }   /* the dot font leaves a little more room after the % than before the first digit */
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--dot); font-weight: var(--dot-weight); font-variation-settings: "ROND" 100; font-size: calc(var(--ring) * .24); }
+  /* The dot-matrix look (with the Dot clock font): numbers are lit dots among unlit ones and the battery is a round matrix.
+     The real text stays in the page, at no size, so screen readers still read it. */
+  .meter, .dots7 { display: none; }
+  .dots7 circle, .meter circle { r: .3; fill: var(--fg); fill-opacity: .13; }
+  .dots7 .on, .meter .digit, .meter .limit { r: .42; fill-opacity: 1; }
+  .meter .edge { fill-opacity: .2; }
+  .meter .level, .meter .tip { r: .42; fill: var(--accent); fill-opacity: 1; }
+  .meter .tip { animation: tip 2.4s steps(6) infinite; }   /* a few steps, not every frame: it runs all night */
+  @keyframes tip { 50% { fill-opacity: .25; } }
+  :root[data-calm="true"] .meter .tip { animation: none; }
+  .ring .meter { display: none; transform: none; }
+  :root[data-font="dot"] .ring .meter { display: block; }
+  :root[data-font="dot"] .ring > svg:not(.meter) { display: none; }
+  :root[data-font="dot"] .ring > b { opacity: 0; }
+  :root[data-font="dot"] .ring { --ring: clamp(64px, min(42cqw, 80cqh), 260px); }
+  :root[data-font="dot"] .dots7 { display: inline-block; height: .78em; width: auto; vertical-align: baseline; overflow: visible; }
+  :root[data-font="dot"] .as-dots { font-size: 0; letter-spacing: 0; }
+  :root[data-font="dot"] .dots7.sep-dots .on { fill: var(--accent); }
+  :root[data-font="dot"] .time { display: flex; justify-content: center; align-items: flex-end; margin-bottom: .1em; }
+  :root[data-font="dot"] .time .sep-dots .on { animation: pulse 2s steps(1) infinite; }
+  :root[data-font="dot"][data-calm="true"] .time .sep-dots .on { animation: none; }
+  :root[data-font="dot"] .media .line { height: 6px; border-radius: 0; background: radial-gradient(circle, var(--line) 1.6px, transparent 1.9px) 0 0 / 6px 6px; }
+  :root[data-font="dot"] .media .line i { background: radial-gradient(circle, var(--accent) 1.8px, transparent 2.1px) 0 0 / 6px 6px; }
   .batt { display: flex; align-items: center; gap: 4cqmin; min-width: 0; }
   /* Unplugged: only the percentage in its ring, in the middle of the tile and a little bigger. */
   #battTile[data-bare="true"] #battText { display: none; }
   #battTile[data-bare="true"] .batt { justify-content: center; }
   #battTile[data-bare="true"] .ring { --ring: clamp(64px, min(62cqw, 70cqh), 240px); }
+  :root[data-font="dot"] #battTile[data-bare="true"] .ring { --ring: clamp(64px, min(84cqw, 80cqh), 280px); }
 
   .alarm .ampm, .alarm .big { white-space: nowrap; }
   #alarmTile[data-tappable] { cursor: pointer; }
@@ -157,7 +181,8 @@
   }
   @container (max-aspect-ratio: 11/10) {
     .tiles .tile .alarm .big { display: flex; flex-direction: column; align-items: center; line-height: .95; font-size: clamp(22px, min(25cqh, 52cqw), 150px); }
-    .alarm .sep { display: none; }
+    .alarm .sep, :root[data-font="dot"] .alarm .sep-dots { display: none; }
+    :root[data-font="dot"] .alarm .big { gap: .2em; }
     .alarm, .details { text-align: center; }
     .tiles .tile .details .big { font-size: clamp(26px, min(34cqh, 52cqw), 150px); }
   }
@@ -189,6 +214,7 @@
     .alarm, .details { text-align: center; }   /* like the battery beside them */
     .batt { flex-direction: column; text-align: center; gap: 3cqmin; }
     .ring { --ring: clamp(44px, min(60cqw, 40cqh), 240px); }
+    :root[data-font="dot"] .ring { --ring: clamp(44px, min(88cqw, 54cqh), 260px); }
     .tiles .batt .big { font-size: clamp(18px, min(13cqw, 14cqh), 90px); }
     .tiles .batt .sub { font-size: clamp(10px, min(5.5cqw, 6.5cqh), 24px); }
   }
@@ -296,6 +322,7 @@
           <div class="batt">
             <div class="ring">
               <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle class="fill" id="ringFill" cx="50" cy="50" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/><line class="limit" id="ringLimit" x1="83" y1="50" x2="98" y2="50" style="display:none"/></svg>
+              <svg class="meter" id="meter" viewBox="-.6 -.6 25.2 25.2" aria-hidden="true"></svg>
               <b id="pct">--%</b>
             </div>
             <div id="battText"><div class="big" id="battBig">Charging</div><div class="sub" id="battSub">Level unknown</div></div>
@@ -314,7 +341,7 @@
         <div class="tile" id="notifTile" hidden>
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>Notifications</div>
           <div class="notif">
-            <div class="big" id="notifTotal">0</div>
+            <div class="big"><span id="notifTotal">0</span></div>
             <div class="notif-side">
               <ul id="notifRows"></ul>
               <div class="sub" id="notifMessage" hidden></div>
@@ -324,14 +351,14 @@
         <div class="tile" id="detailsTile" data-state="sample">
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg><span id="detailsLabel">Battery details \u00b7 sample</span></div>
           <div class="details">
-            <div class="big" id="detailsBig">&ndash;</div>
+            <div class="big"><span id="detailsBig">&ndash;</span></div>
             <div class="sub" id="detailsSub">&nbsp;</div>
           </div>
         </div>
         <div class="tile" id="tomorrowTile" hidden>
           <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3.2"/><path d="M8 3v1.3M2.6 9h1.3M3.9 4.9l.9.9M12.1 4.9l-.9.9"/><path d="M8.5 19h8.8a3.3 3.3 0 0 0 .3-6.6 4.8 4.8 0 0 0-9.2 1.2A2.7 2.7 0 0 0 8.5 19z"/></svg>Tomorrow</div>
           <div class="details">
-            <div class="big" id="tomorrowBig">&ndash;</div>
+            <div class="big"><span id="tomorrowBig">&ndash;</span></div>
             <div class="sub" id="tomorrowSub">&nbsp;</div>
             <div class="sub" id="tomorrowSub2"></div>
           </div>
@@ -822,6 +849,34 @@
   let pressedAt = 0;
   let notifAccess = null;      // whether the app has notification access; null until it says
   const canChargeToFull = () => !!(window.DockHost && typeof window.DockHost.chargeToFull === 'function');
+  // ---- dot matrix: draws the numbers and the battery meter from the text already in the page, whenever that text changes ----
+  let limitDots = null, tipDots = false, meterCells = null;
+  const SVG = 'http://www.w3.org/2000/svg';
+  function drawMeter() {
+    const shown = $('pct').textContent, level = /^\d+%$/.test(shown) ? parseInt(shown, 10) / 100 : -1;
+    const dots = DockLogic.meterDots(level, eggRunning ? null : limitDots, tipDots && !eggRunning);
+    if (!meterCells) meterCells = dots.map(d => { const c = document.createElementNS(SVG, 'circle'); c.setAttribute('cx', d.x); c.setAttribute('cy', d.y); $('meter').append(c); return c; });
+    dots.forEach((d, i) => { if (meterCells[i].getAttribute('class') !== d.kind) meterCells[i].setAttribute('class', d.kind); });
+  }
+  function drawDots(el, svg) {
+    const rows = DockLogic.dotRows(el.textContent);
+    el.classList.toggle('as-dots', !!rows);          // anything without dots of its own stays as text
+    svg.toggleAttribute('hidden', !rows);
+    if (!rows) return;
+    const colon = el.textContent === ':', w = rows[0].length;
+    svg.setAttribute('viewBox', (colon ? '-1.5 -.5 3 7' : '-.5 -.5 ' + w + ' 7'));
+    svg.innerHTML = rows.map((row, y) => [...row].map((v, x) => '<circle cx="' + x + '" cy="' + y + '"' + (v === '1' ? ' class="on"' : '') + '/>').join('')).join('');
+  }
+  new MutationObserver(drawMeter).observe($('pct'), { childList: true, characterData: true, subtree: true });
+  for (const el of [$('hh'), $('mm'), $('alarmH'), $('alarmM'), $('notifTotal'), $('detailsBig'), $('tomorrowBig'), document.querySelector('.time .colon'), document.querySelector('.alarm .sep')]) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', el.textContent === ':' ? 'dots7 sep-dots' : 'dots7');
+    svg.setAttribute('aria-hidden', 'true');
+    el.after(svg);
+    drawDots(el, svg);
+    new MutationObserver(() => drawDots(el, svg)).observe(el, { childList: true, characterData: true, subtree: true });
+  }
+
   function renderBattery() {
     const [level, charging, secsToFull, pluggedIn, source, speed] = lastBattery;
     const learnedBefore = learnedLimit;
@@ -841,7 +896,9 @@
     if (limitShown !== null) mark.setAttribute('transform', 'rotate(' + limitShown * 3.6 + ' 50 50)');
     $('fullBtn').hidden = !(canChargeToFull() && paused);   // the phone's own notification only exists while it is paused
     const known = Number.isFinite(level) && level >= 0;
+    limitDots = limitShown; tipDots = charging;
     $('pct').textContent = t.pct;
+    drawMeter();
     $('battBig').textContent = t.big;
     $('battSub').textContent = t.sub;
     $('battTile').dataset.bare = String(!t.big && !t.sub);

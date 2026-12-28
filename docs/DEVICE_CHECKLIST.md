@@ -81,3 +81,8 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Turn on **Wake light**, set an alarm 25 minutes ahead and leave the dock open: after 5 minutes the screen starts to brighten, warm from the bottom, and is fully bright when the alarm rings. Leave the dock: your normal brightness is back.
 - [ ] Turn on **Full by your alarm** with your phone's limit at 80% and an alarm in the morning: at night the battery card says "full by" and the time, and in the morning the phone is at or near 100%. If not, tell me the battery level when you woke up.
 - [ ] The **Notification access** button on the front page opens Charge Dock's own page, not the long list of apps.
+
+## Dot-matrix look
+- [ ] The battery is a round panel of dots with the number in the middle; the lit rim matches the level and its last dots pulse while charging. Your charge limit is a white mark on the rim.
+- [ ] The clock, alarm and temperatures are lit dots among faint ones. The faint dots are not distracting in a dark room; if they are, tell me.
+- [ ] Settings, clock font Mono or Sans: plain numbers and the thin ring come back.

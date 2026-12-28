@@ -426,7 +426,46 @@
     return theme === 'light' ? 'light' : 'dark';
   }
 
-  const api = { weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  // ---- dot matrix: numbers drawn as lit dots among unlit ones ----
+  // Each character is 7 rows, top to bottom; the 1s are lit. The dot before a character's right edge is its spacing.
+  const GLYPHS = {
+    '0': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'], '3': ['11111', '00010', '00100', '00010', '00001', '10001', '01110'],
+    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'], '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+    '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'], '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'], '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+    '-': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'], '+': ['00000', '00100', '00100', '11111', '00100', '00100', '00000'],
+    '\u00b0': ['010', '101', '010', '000', '000', '000', '000'], ':': ['0', '0', '1', '0', '1', '0', '0'],
+  };
+  // The rows for a text ('31\u00b0'), one unlit column between characters, or null if a character has no dots (then it stays text).
+  function dotRows(text) {
+    const chars = [...String(text).trim().replace(/\u2013/g, '-')];
+    if (!chars.length || chars.some(c => !GLYPHS[c])) return null;
+    return [0, 1, 2, 3, 4, 5, 6].map(y => chars.map(c => GLYPHS[c][y]).join('0'));
+  }
+  // The round battery meter: 25 x 25 dots cut to a circle. Each dot is { x, y, kind }: 'off', 'edge' (unlit rim), 'digit',
+  // 'level' (lit rim, clockwise from the top), 'tip' (its last few dots, which pulse while charging) or 'limit'.
+  const METER = 25;
+  function meterDots(level, limit, charging) {
+    const known = Number.isFinite(level) && level >= 0, lv = known ? Math.min(level, 1) : 0, mid = (METER - 1) / 2;
+    const rows = dotRows(known ? String(Math.round(lv * 100)) : '--'), ox = Math.round((METER - rows[0].length) / 2), oy = 9;
+    const out = [], end = lv * 360;
+    for (let y = 0; y < METER; y++) for (let x = 0; x < METER; x++) {
+      const dx = x - mid, dy = y - mid, d = Math.hypot(dx, dy);
+      if (d > mid + .45) continue;
+      let kind = 'off';
+      if (d > 10.55) {
+        const angle = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+        kind = angle < end || lv === 1 ? (charging && lv < 1 && angle > end - 13 ? 'tip' : 'level') : 'edge';
+        if (Number.isFinite(limit) && lv < limit / 100 && Math.abs(angle - limit * 3.6) < 4.2) kind = 'limit';
+      }
+      if (rows[y - oy] && rows[y - oy][x - ox] === '1') kind = 'digit';
+      out.push({ x, y, kind });
+    }
+    return out;
+  }
+
+  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

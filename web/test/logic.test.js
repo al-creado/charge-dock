@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, weatherIcon, wakeLevel, topUpAt, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, dotRows, meterDots, weatherIcon, wakeLevel, topUpAt, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -624,4 +624,28 @@ test('topping up starts early enough for how much is left', () => {
   assert.equal(topUpAt(alarm, 1), null);
   assert.equal(topUpAt(null, .8), null);
   assert.equal(topUpAt(alarm, -1), null);
+});
+
+test('dotRows draws 7 even rows, one gap column between characters, and gives up on characters without dots', () => {
+  const rows = dotRows('31\u00b0');
+  assert.equal(rows.length, 7);
+  assert.ok(rows.every(r => r.length === 5 + 1 + 5 + 1 + 3));
+  for (const c of '0123456789-+:\u00b0') { const r = dotRows(c); assert.ok(r.every(x => x.length === r[0].length) && r.join('').includes('1'), c); }
+  assert.equal(new Set([...'0123456789'].map(c => dotRows(c).join())).size, 10, 'every digit looks different');
+  assert.equal(dotRows('\u2013').join(), dotRows('-').join());
+  assert.equal(dotRows('7 AM'), null);
+  assert.equal(dotRows(''), null);
+});
+
+test('meterDots lights the rim clockwise in step with the level', () => {
+  const count = (l, k, lim = null, ch = false) => meterDots(l, lim, ch).filter(d => d.kind === k).length;
+  const rim = count(1, 'level');
+  assert.equal(count(0, 'level'), 0);
+  assert.ok(Math.abs(count(.5, 'level') - rim / 2) <= 3);
+  for (let i = 1; i <= 100; i++) assert.ok(count(i / 100, 'level') >= count((i - 1) / 100, 'level'), String(i));
+  assert.ok(meterDots(.25, null, false).filter(d => d.kind === 'level').every(d => d.x >= 12 && d.y <= 12), 'the first quarter is top right');
+  assert.ok(count(.5, 'limit', 80) > 0);
+  assert.equal(count(.9, 'limit', 80), 0, 'no mark once past it');
+  assert.equal(count(-1, 'level'), 0);
+  assert.ok(count(-1, 'digit') > 0, 'unknown shows dashes');
 });
