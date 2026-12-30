@@ -180,6 +180,86 @@
       points: [[96, 70], [80, 52], [68, 36], [56, 22], [30, 26], [34, 44], [50, 50]] },   // thrown one way, then steered back sharply
   ];
 
+  // ---- the dot-matrix animations for plugging in and for being done ----
+  const PLUG_MS = 3000;
+  const SPRITES = {
+    fast: ['000011110', '000111100', '000111000', '001111000', '001110000', '011111110', '011111100', '000111000', '000110000', '001110000', '001100000', '011000000', '010000000'],
+    ac: ['00100000100', '00100000100', '00100000100', '11111111111', '11111111111', '11111111111', '11111111111', '01111111110', '00111111100', '00011111000', '00000100000', '00000100000', '00000100000'],
+    usb: ['00000100000', '00001110000', '00011111000', '00000100000', '00000100111', '01000100111', '11100100111', '01000100010', '01000100010', '00100100100', '00010101000', '00001110000', '00000100000', '00001110000', '00001110000'],
+    done: ['0000000000011', '0000000000111', '0000000001110', '1100000011100', '1110000111000', '0111001110000', '0011111100000', '0001111000000', '0000110000000'],
+  };
+  // Which animation goes with a charger. Speed only matters for a wall charger: that is where fast charging shows.
+  const plugKind = (source, speed) => (source === 'wireless' ? 'wireless' : source === 'usb' ? 'usb' : speed === 'fast' ? 'fast' : 'ac');
+  // What a new battery reading means, compared with the one before: 'plug', 'done' (full, or stopped at the limit) or ''.
+  function chargeEvent(before, now, limit) {
+    const known = r => r && Number.isFinite(r.level) && r.level >= 0;
+    if (!known(before) || !known(now) || !now.pluggedIn) return '';
+    if (!before.pluggedIn) return now.level >= 1 ? '' : 'plug';
+    if (now.level >= 1) return before.level < 1 ? 'done' : '';
+    return before.charging && !now.charging && Number.isFinite(limit) && now.level * 100 >= limit - 1 ? 'done' : '';
+  }
+  // One frame on a grid of cols x rows, t from 0 to 1: how bright each dot is (0 is unlit) and whether it has the accent
+  // colour. First the charger's own picture, then the battery level rising like liquid behind the number.
+  function plugFrame(kind, t, cols, rows, level) {
+    const on = new Float32Array(cols * rows), hot = new Uint8Array(cols * rows), cx = (cols - 1) / 2, cy = (rows - 1) / 2;
+    const ease = x => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3), far = Math.hypot(cx, cy);
+    const put = (x, y, v, accent) => {
+      if (x < 0 || y < 0 || x >= cols || y >= rows || v <= 0) return;
+      const i = y * cols + x;
+      if (!accent || v > on[i]) { on[i] = Math.min(v, 1); hot[i] = accent ? 1 : 0; }
+    };
+    const each = fn => { for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) fn(x, y, Math.hypot(x - cx, y - cy)); };
+    const first = Math.min(1, (.56 - t) / .06), second = Math.min(1, (t - .52) / .06);
+    if (first > 0) {
+      const p = t / .56;
+      if (kind === 'fast') {                                  // streaks shooting up on both sides of a bolt
+        for (let x = 0; x < cols; x++) {
+          if (Math.abs(x - cx) < 6) continue;
+          const seed = Math.abs(Math.sin(x * 12.9898) * 43758.5453) % 1, head = rows * (1.1 - ((p * 2.4 + seed) % 1) * 1.6);
+          for (let k = 0; k < 8; k++) put(x, Math.round(head) + k, (1 - k / 8) * first * Math.min(1, p * 5), true);
+        }
+      } else if (kind === 'usb') {                            // small packets climbing in lanes
+        for (let x = Math.round(cx) % 4; x < cols; x += 4) {
+          if (Math.abs(x - cx) < 7) continue;
+          for (let y = 0; y < rows; y++) if (((y + Math.floor(p * 26) + x * 3) % 9) < 2) put(x, y, .8 * first * Math.min(1, p * 5), true);
+        }
+      } else if (kind === 'wireless') {                       // ripples from the middle
+        each((x, y, d) => { if (d < p * far * 1.7) put(x, y, Math.max(0, Math.cos((d - p * 26) * .8)) * (1 - d / (far * 1.25)) * first, true); });
+        each((x, y, d) => { if (d < 2.3) put(x, y, first); });
+      } else {                                                // one wave, when the plug goes home or the tick is finished
+        const w = (p - (kind === 'done' ? .4 : .45)) / .5;
+        if (w > 0) each((x, y, d) => {
+          const spoke = kind === 'done' ? Math.pow(Math.abs(Math.cos(Math.atan2(y - cy, x - cx) * 6)), 3) : 1;
+          put(x, y, (1 - Math.abs(d - 6 - w * far) / 3) * spoke * first, true);
+        });
+      }
+      const pic = SPRITES[kind];
+      if (pic) {
+        const ox = Math.round(cx - (pic[0].length - 1) / 2), drop = kind === 'ac' ? Math.round((1 - ease(p / .45)) * (cy + 8)) : 0;
+        const oy = Math.round(cy - (pic.length - 1) / 2) + drop;
+        pic.forEach((row, y) => [...row].forEach((c, x) => {
+          const show = kind === 'done' ? x / row.length < p / .4 : kind === 'usb' ? 1 - y / pic.length < p / .4 : kind === 'fast' ? y / pic.length < p / .2 : true;
+          if (c === '1' && show) put(ox + x, oy + y, first);
+        }));
+      }
+    }
+    if (second > 0) {
+      const up = ease((t - .52) / .3), lv = Math.min(Math.max(level, 0), 1);
+      for (let x = 0; x < cols; x++) {
+        const top = rows - rows * lv * up + Math.sin(x * .45 + t * 30) * .9 * (lv < 1 ? 1 : 0);
+        for (let y = Math.max(0, Math.ceil(top)); y < rows; y++) put(x, y, (y - top < 1.2 ? 1 : .38) * second, true);
+      }
+      const text = String(Math.round(lv * 100)), one = dotRows(text), size = one[0].length * 2 <= cols - 4 ? 2 : 1;
+      const ox = Math.round(cx - (one[0].length * size - 1) / 2), oy = Math.round(cy - (7 * size - 1) / 2);
+      for (let y = -1; y <= 7 * size; y++) for (let x = -1; x <= one[0].length * size; x++) {   // a clear border, so the number reads over the liquid
+        const i = (oy + y) * cols + ox + x;
+        if (oy + y >= 0 && oy + y < rows && ox + x >= 0 && ox + x < cols) on[i] = 0;
+      }
+      for (let y = 0; y < 7 * size; y++) for (let x = 0; x < one[0].length * size; x++) if (one[Math.floor(y / size)][Math.floor(x / size)] === '1') put(ox + x, oy + y, second);
+    }
+    return { on, hot };
+  }
+
   // The star of light left behind when a flash bursts: thin rays of uneven length, always the same ones, as an SVG path
   // around 0,0 (longest ray: 100).
   function starRays(count = 34) {
@@ -524,7 +604,7 @@
     return out;
   }
 
-  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, starRays, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, starRays, PLUG_MS, plugKind, chargeEvent, plugFrame, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

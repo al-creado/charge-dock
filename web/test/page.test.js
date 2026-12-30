@@ -2495,3 +2495,45 @@ test('the flash plays a sound once, only after the ring is full, and cleans up i
   await page.mouse.up();
   await context.close();
 });
+
+test('plugging in plays a dot animation for the charger, once, and it goes away by itself', async () => {
+  const { page, context, problems } = await open({ time: DAY });
+  await page.evaluate(() => { window.__kinds = []; const f = DockLogic.plugFrame; DockLogic.plugFrame = (k, ...a) => { if (__kinds.at(-1) !== k) __kinds.push(k); return f(k, ...a); }; });
+  const kinds = () => page.evaluate(() => __kinds.join()), shown = () => page.isVisible('#plug');
+  const set = (...a) => page.evaluate(a => window.setBattery(...a), a);
+  await set(.5, true, 1800, true, 'usb', '');
+  await page.clock.runFor(1500);
+  assert.equal(await shown(), false, 'already plugged in when the dock opens');
+  await set(.5, false, -1, false, '', '');
+  await set(.5, true, 1800, true, 'ac', '');
+  await page.clock.runFor(400);
+  await set(.5, true, 1800, true, 'ac', 'fast');           // the phone says so a moment later
+  await page.clock.runFor(1000);
+  assert.equal(await shown(), true);
+  assert.equal(await kinds(), 'fast');
+  await page.clock.runFor(3500);
+  assert.equal(await shown(), false);
+  await set(.5, false, -1, false, '', ''); await set(.5, true, -1, true, 'wireless', '');
+  await page.clock.runFor(1000);
+  assert.equal(await kinds(), 'fast', 'not again within ten seconds');
+  await page.clock.runFor(10000);
+  await set(.5, false, -1, false, '', ''); await set(.5, true, -1, true, 'wireless', '');
+  await page.clock.runFor(600);
+  assert.equal(await kinds(), 'fast,wireless');
+  await page.mouse.click(200, 200);
+  assert.equal(await shown(), false, 'a tap closes it');
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('reaching the limit or full plays the done animation, but not while dimmed or with effects turned down', async () => {
+  for (const [settings, dim, expected] of [[{ chargeLimit: 80 }, false, true], [{ chargeLimit: 80 }, true, false], [{ chargeLimit: 80, reduceEffects: true }, false, false]]) {
+    const { page, context } = await open({ time: DAY, settings });
+    await page.evaluate(() => window.setBattery(.8, true, 1800, true, 'ac', ''));
+    if (dim) await page.click('#dimBtn');
+    await page.evaluate(() => window.setBattery(.8, false, -1, true, 'ac', ''));
+    await page.clock.runFor(300);
+    assert.equal(await page.isVisible('#plug'), expected, JSON.stringify([settings, dim]));
+    await context.close();
+  }
+});

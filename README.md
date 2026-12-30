@@ -102,6 +102,7 @@ until you unplug.
 ## The tiles
 
 - **Battery**: charge level, and whether it is charging (Charging, Charging rapidly or Charging slowly, the phone's own wording, plus whether the power comes from a charger, USB or wireless), **Paused** (plugged in but holding at your charge limit) or full.
+- **Charging animations**: plugging in plays a short dot-matrix animation that depends on the charger (fast, normal, USB or wireless), and another plays when charging reaches your limit or 100%.
 - **Notifications** (only with notification access on): how many are waiting, and the busiest apps. Names and counts only.
 - **Next alarm**: the time of your phone's next alarm and how long until it rings. It reads the alarm clock directly,
   so it needs no permission.

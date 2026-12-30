@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, pickFlash, EGG, chargePercent, summarizeNotifications, dotRows, meterDots, weatherIcon, wakeLevel, topUpAt, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
+const { isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, FLASHES, plugKind, chargeEvent, plugFrame, pickFlash, EGG, chargePercent, summarizeNotifications, dotRows, meterDots, weatherIcon, wakeLevel, topUpAt, CARDS, normalizeCards, pagesOf, moveCard, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, alarmSummary, batteryDetailsText, healthText } = require('../dock-logic.js');
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -671,4 +671,34 @@ test('after the white, every flash fades through its own darker colour with a br
     assert.ok(luminance(f.field) < luminance(f.ray) && luminance(f.ray) < luminance(f.core), f.id);
   }
   assert.equal(new Set(FLASHES.map(f => f.field)).size, FLASHES.length);
+});
+
+test('each kind of charger has its own animation', () => {
+  assert.equal(plugKind('ac', 'fast'), 'fast');
+  assert.equal(plugKind('ac', ''), 'ac');
+  assert.equal(plugKind('usb', 'slow'), 'usb');
+  assert.equal(plugKind('wireless', 'fast'), 'wireless');
+  assert.equal(plugKind('dock', ''), 'ac');
+});
+
+test('chargeEvent: plugging in, reaching full or the limit, and nothing else', () => {
+  const r = (level, charging, pluggedIn) => ({ level, charging, pluggedIn });
+  assert.equal(chargeEvent(r(-1, true, true), r(.5, true, true), 80), '', 'the first reading is not an event');
+  assert.equal(chargeEvent(r(.5, false, false), r(.5, true, true), 80), 'plug');
+  assert.equal(chargeEvent(r(.5, false, false), r(.5, false, true), 80), 'plug', 'plugged in before the charge starts');
+  assert.equal(chargeEvent(r(1, false, false), r(1, true, true), null), '', 'already full');
+  assert.equal(chargeEvent(r(.99, true, true), r(1, true, true), null), 'done');
+  assert.equal(chargeEvent(r(1, true, true), r(1, false, true), null), '', 'only once');
+  assert.equal(chargeEvent(r(.8, true, true), r(.8, false, true), 80), 'done', 'stopped at the limit');
+  assert.equal(chargeEvent(r(.43, true, true), r(.43, false, true), 80), '', 'paused early, for example when hot');
+  assert.equal(chargeEvent(r(.8, true, true), r(.8, false, false), 80), '', 'unplugged');
+});
+
+test('plugFrame: every kind draws at every size, ends on the level, and fills higher for a fuller battery', () => {
+  for (const [c, r] of [[27, 60], [60, 27], [36, 27]]) for (const kind of ['fast', 'ac', 'usb', 'wireless', 'done']) {
+    for (let t = 0; t <= 1; t += .05) for (const v of plugFrame(kind, t, c, r, .64).on) assert.ok(v >= 0 && v <= 1, `${kind} ${t}`);
+    assert.ok(plugFrame(kind, .3, c, r, .64).on.some(v => v > .9), kind);
+    const lit = l => plugFrame(kind, .9, c, r, l).hot.reduce((a, b) => a + b, 0);
+    assert.ok(lit(.9) > lit(.5) && lit(.5) > lit(.1), kind);
+  }
 });
