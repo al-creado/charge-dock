@@ -1,4 +1,4 @@
-New in 0.0.9:
-• Fixed: the charge limit mark on the battery meter looked like a white blob, now it is a thin tick
-• The dots still to charge, up to your limit, are a little brighter
-• The hidden battery surprise has new light effects, one more variation and sound (it follows your media volume)
+New in 0.0.10:
+• Plug in with the dock open and a dot-matrix animation plays, different for fast, normal, USB and wireless chargers
+• A tick animation plays when charging reaches your limit or 100% (not while the dock is dimmed)
+• Tap to close an animation, or switch them off with Turn down visual effects in Settings
