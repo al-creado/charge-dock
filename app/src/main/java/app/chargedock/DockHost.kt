@@ -13,6 +13,7 @@ class DockHost(
     private val onHaptic: () -> Unit,
     private val onMedia: (String) -> Unit,
     private val onBrightness: (Float) -> Unit,
+    private val onSettingsOpen: (Boolean) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -51,6 +52,12 @@ class DockHost(
     fun setBrightness(level: Double) {
         val safe = if (level.isNaN() || level < 0) -1f else level.coerceIn(0.01, 1.0).toFloat()
         main.post { onBrightness(safe) }
+    }
+
+    /** Settings (or Arrange cards) was opened or closed, so the app can let the phone's back gesture through in one swipe. */
+    @JavascriptInterface
+    fun settingsOpen(open: Boolean) {
+        main.post { onSettingsOpen(open) }
     }
 
     /** Tapping the Next alarm tile: open the phone's Clock app. */

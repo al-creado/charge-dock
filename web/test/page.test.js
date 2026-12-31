@@ -1737,6 +1737,50 @@ test('the back button closes Settings first, and only then asks to leave', async
   await context.close();
 });
 
+// A finger from one point to another; cancel = the phone takes the gesture for itself.
+const sideSwipe = (page, from, to, { cancel = false, on = 'body' } = {}) => page.evaluate(([from, to, cancel, on]) => {
+  const el = document.querySelector(on), at = ([x, y]) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+  const send = (type, p, held) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: held ? [at(p)] : [], changedTouches: [at(p)] }));
+  send('touchstart', from, true); send('touchmove', to, true); send(cancel ? 'touchcancel' : 'touchend', to, false);
+}, [from, to, cancel, on]);
+
+test('a sideways swipe in Settings and Arrange cards goes back to the dock, once', async () => {
+  const { page, context } = await open({ width: 412, height: 915, time: DAY, init: hostStub });
+  const shown = () => page.isVisible('#settings');
+  for (const [from, to] of [[[5, 400], [150, 410]], [[200, 400], [330, 420]], [[408, 400], [250, 390]]]) {
+    await page.click('#settingsBtn');
+    await sideSwipe(page, from, to);
+    assert.equal(await shown(), false, 'closed by ' + from + ' to ' + to);
+    assert.equal(await page.evaluate(() => window.handleBack()), true, 'the phone reporting the same swipe does not also leave the dock');
+    await page.clock.runFor(700);
+    assert.equal(await page.evaluate(() => window.handleBack()), false, 'a later back does');
+  }
+  await page.click('#settingsBtn');
+  await sideSwipe(page, [200, 300], [210, 700]); assert.equal(await shown(), true, 'scrolling is not back');
+  await sideSwipe(page, [200, 400], [90, 400]); assert.equal(await shown(), true, 'the wrong way is not back');
+  await sideSwipe(page, [5, 400], [150, 400], { cancel: true }); assert.equal(await shown(), true, 'the phone took the gesture');
+  await sideSwipe(page, [100, 400], [300, 400], { on: '#settings input[type=range]' }); assert.equal(await shown(), true, 'moving a slider is not back');
+  await page.click('#arrangeOpen');
+  await sideSwipe(page, [5, 800], [150, 800]);
+  assert.equal(await page.isVisible('#arrange'), false);
+  assert.equal(await exits(page), 0);
+  await context.close();
+});
+
+test('the app hears when Settings opens and closes, and the back arrow is clear of the camera', async () => {
+  const { page, context } = await open({ width: 412, height: 915, time: DAY, init: hostStub });
+  await page.evaluate(() => { window.heard = []; window.DockHost.settingsOpen = o => window.heard.push(o); });
+  await page.click('#settingsBtn');
+  const top = sel => page.evaluate(q => document.querySelector(q).getBoundingClientRect().top, sel);
+  assert.ok(await top('#settingsClose') >= 56, 'Settings');
+  await page.click('#arrangeOpen');
+  assert.ok(await top('#arrangeClose') >= 56, 'Arrange cards');
+  await page.click('#arrangeClose');
+  const heard = await page.evaluate(() => window.heard);
+  assert.equal(heard[0], true); assert.equal(heard.at(-1), false);
+  await context.close();
+});
+
 test('Escape still closes Settings', async () => {
   const { page, context } = await open({ time: DAY });
   await page.click('#settingsBtn');

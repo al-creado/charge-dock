@@ -1,13 +1,11 @@
 package app.chargedock
 
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.Context
 import android.os.Build
 import android.service.dreams.DreamService
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
-import android.view.OrientationEventListener
 import android.view.WindowManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -22,19 +20,14 @@ class DockDreamService : DreamService() {
     private var notifications: NotificationFeed? = null
     private var media: MediaFeed? = null
     private var layout: OrientationLayout? = null
-    private var tilt: OrientationEventListener? = null
-    private var lastAngle = 0
+    private var steady: SteadyOrientation? = null
+    private var quarter: Int? = null   // how the phone is held: 0, 90 or 270; null until the sensor has said
+    private val turn = Runnable { turnToMatchPhone() }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         isInteractive = true   // taps reach the page (Night, Dim, Settings)
         isFullscreen = true
-        // Ask Android to follow the sensor. It often ignores this for screen savers, so the dock also turns itself below.
-        window?.let { w ->
-            val attrs = w.attributes
-            attrs.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-            w.attributes = attrs
-        }
         val view = DockWebViewFactory.create(
             this,
             onPageLoaded = { battery?.onPageLoaded(); alarm?.onPageLoaded(); light?.onPageLoaded(); notifications?.onPageLoaded(); media?.onPageLoaded() },
@@ -56,12 +49,13 @@ class DockDreamService : DreamService() {
         // Turn the dock to match how the phone is actually held, whatever orientation Android gave the window.
         val holder = OrientationLayout(this).also { it.setContent(view) }
         layout = holder
-        tilt = object : OrientationEventListener(this) {
-            override fun onOrientationChanged(orientation: Int) {
-                if (orientation == ORIENTATION_UNKNOWN) return   // lying flat: keep the last orientation
-                lastAngle = orientation
-                turnToMatchPhone()
-            }
+        // Ask Android to turn the window. It often ignores this for screen savers, so shortly after, the dock turns itself by
+        // whatever is still missing.
+        steady = SteadyOrientation(this) { held ->
+            quarter = held
+            window?.let { w -> w.attributes = w.attributes.apply { screenOrientation = SteadyOrientation.windowOrientation(held) } }
+            holder.removeCallbacks(turn)
+            holder.postDelayed(turn, 300L)
         }
         setContentView(holder)
         // The back button and the back gesture leave the dock. A screen saver does not do this by itself.
@@ -85,9 +79,10 @@ class DockDreamService : DreamService() {
     }
 
     private fun turnToMatchPhone() {
+        val held = quarter ?: return
         @Suppress("DEPRECATION")
         val rotation = (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
-        layout?.setContentRotation(OrientationMath.contentRotation(rotation, lastAngle))
+        layout?.setContentRotation(OrientationMath.contentRotation(rotation, held))
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -103,11 +98,12 @@ class DockDreamService : DreamService() {
         light?.start()
         notifications?.start()
         media?.start()
-        tilt?.takeIf { it.canDetectOrientation() }?.enable()
+        steady?.start()
     }
 
     override fun onDreamingStopped() {
-        tilt?.disable()
+        steady?.stop()
+        layout?.removeCallbacks(turn)
         battery?.stop()
         alarm?.stop()
         light?.stop()
@@ -121,7 +117,7 @@ class DockDreamService : DreamService() {
         webView?.destroy()
         webView = null
         layout = null
-        tilt = null
+        steady = null
         battery = null
         alarm = null
         light = null

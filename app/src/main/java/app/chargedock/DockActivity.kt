@@ -1,6 +1,7 @@
 package app.chargedock
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -22,7 +23,9 @@ class DockActivity : Activity() {
     private lateinit var notifications: NotificationFeed
     private lateinit var media: MediaFeed
     private val barSwipe = BarSwipeDetector()
+    private lateinit var steady: SteadyOrientation
     private var resumed = false
+    private var settingsOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +43,11 @@ class DockActivity : Activity() {
             onMedia = { media.command(it) },
             onBrightness = { level -> window.attributes = window.attributes.apply { screenBrightness = level } },
             onRenderGone = { recreate() },
+            onSettingsOpen = { open ->
+                settingsOpen = open
+                barSwipe.reset()   // a bar showing over Settings is not a swipe to leave
+                hideSystemBars()
+            },
         )
         battery = BatteryFeed(this, webView)
         alarm = AlarmFeed(this, webView)
@@ -47,6 +55,7 @@ class DockActivity : Activity() {
         notifications = NotificationFeed(this, webView)
         media = MediaFeed(this, webView)
         setContentView(webView)
+        steady = SteadyOrientation(this) { requestedOrientation = SteadyOrientation.windowOrientation(it) }
         hideSystemBars()
         // Back closes Settings first, then leaves the dock. From Android 13 back arrives as a callback; before that (or if
         // the phone still sends the old key press) onBackPressed below handles it.
@@ -59,7 +68,7 @@ class DockActivity : Activity() {
         // BarSwipeDetector. The dock counts only when it is in front and has the focus.
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
             val barVisible = insets.isVisible(WindowInsetsCompat.Type.navigationBars())
-            if (barSwipe.onNavigationBar(barVisible, dockInFront = resumed && hasWindowFocus())) finish()
+            if (barSwipe.onNavigationBar(barVisible, dockInFront = resumed && hasWindowFocus() && !settingsOpen)) finish()
             ViewCompat.onApplyWindowInsets(view, insets)
         }
     }
@@ -87,9 +96,11 @@ class DockActivity : Activity() {
         light.start()
         notifications.start()
         media.start()
+        if (!steady.start()) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     override fun onStop() {
+        steady.stop()
         battery.stop()
         alarm.stop()
         light.stop()
@@ -129,7 +140,11 @@ class DockActivity : Activity() {
 
     private fun hideSystemBars() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // On the dock, the first swipe from an edge only brings the hidden bars back. In Settings that would swallow the back
+            // gesture, so there the phone's gestures work straight away, with the bars still hidden.
+            systemBarsBehavior =
+                if (settingsOpen) WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                else WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }

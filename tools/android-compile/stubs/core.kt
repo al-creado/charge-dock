@@ -27,5 +27,5 @@ class WindowInsetsControllerCompat(window: Window, view: View) {
     var isAppearanceLightNavigationBars: Boolean = false
     fun hide(types: Int) {}
     fun show(types: Int) {}
-    companion object { const val BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE = 2 }
+    companion object { const val BEHAVIOR_DEFAULT = 1; const val BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE = 2 }
 }

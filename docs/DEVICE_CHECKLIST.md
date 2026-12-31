@@ -90,3 +90,6 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Turn the media volume up and hold the battery card for the full charge-up: the flash has a sound. It is much quieter while the dock is dimmed, and silent with the media volume at zero.
 - [ ] With the dock open and unplugged, plug in a charger: a full-screen dot animation plays for about 3 seconds (a bolt for fast charging, a plug for a normal charger, the USB sign for a computer, ripples for wireless), ending on the battery level. A tap closes it. The same animation plays when the dock or the screen saver opens while the phone is charging.
 - [ ] When charging reaches the limit or 100%, a tick animation plays once. It does not play while the dock is dimmed, and neither plays with **Turn down visual effects** on.
+- [ ] In **Settings** and **Arrange cards**, one swipe in from the side returns to the dock without pulling anything down, both from Open dock and in the screen saver. The back arrow is clear of the camera.
+- [ ] Back on the dock after closing Settings, one swipe up from the bottom still leaves it.
+- [ ] Turning the phone: the dock waits until it has been held still for a moment, a quick tilt does nothing, and upside down never flips it. Both landscape sides are the right way up, from Open dock and in the screen saver.

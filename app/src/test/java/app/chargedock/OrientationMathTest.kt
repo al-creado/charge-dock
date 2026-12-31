@@ -11,6 +11,19 @@ class OrientationMathTest {
     }
 
     @Test
+    fun the_dock_never_settles_upside_down() {
+        for (angle in 135..224) for (held in listOf(0, 90, 270)) assertEquals(held, OrientationMath.steadyQuarter(angle, held))
+        assertEquals(0, OrientationMath.steadyQuarter(180, null))
+    }
+
+    @Test
+    fun a_half_way_tilt_changes_nothing_but_a_clear_turn_does() {
+        for (angle in listOf(31, 45, 59, 121)) for (held in listOf(0, 90, 270)) assertEquals("angle $angle", held, OrientationMath.steadyQuarter(angle, held))
+        for ((angle, quarter) in mapOf(0 to 0, 30 to 0, 330 to 0, 60 to 90, 120 to 90, 240 to 270, 300 to 270)) for (held in listOf(0, 90, 270)) assertEquals("angle $angle", quarter, OrientationMath.steadyQuarter(angle, held))
+        assertEquals(90, OrientationMath.steadyQuarter(50, null))
+    }
+
+    @Test
     fun upright_phone_in_a_portrait_window_needs_no_turn() {
         assertEquals(0, OrientationMath.contentRotation(displayRotation = 0, deviceAngle = 0))
     }
@@ -29,14 +42,14 @@ class OrientationMathTest {
 
     @Test
     fun when_the_system_already_follows_the_phone_nothing_more_is_needed() {
-        assertEquals(0, OrientationMath.contentRotation(displayRotation = 1, deviceAngle = 90))
-        assertEquals(0, OrientationMath.contentRotation(displayRotation = 3, deviceAngle = 270))
+        assertEquals(0, OrientationMath.contentRotation(displayRotation = 1, deviceAngle = 270))
+        assertEquals(0, OrientationMath.contentRotation(displayRotation = 3, deviceAngle = 90))
         assertEquals(0, OrientationMath.contentRotation(displayRotation = 2, deviceAngle = 180))
     }
 
     @Test
     fun a_landscape_window_with_an_upright_phone_turns_the_dock_back_to_portrait() {
-        assertEquals(90, OrientationMath.contentRotation(displayRotation = 1, deviceAngle = 0))
+        assertEquals(-90, OrientationMath.contentRotation(displayRotation = 1, deviceAngle = 0))
     }
 
     @Test

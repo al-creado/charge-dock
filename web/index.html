@@ -28,6 +28,7 @@
     --gap: clamp(12px, 3vmin, 20px);   /* the one spacing value: screen margins and the space between tiles */
     --inset-l: env(safe-area-inset-left, 0px);    /* the camera cutout or rounded corner, on whichever side it is */
     --inset-r: env(safe-area-inset-right, 0px);
+    --bar-top: max(24px, calc(env(safe-area-inset-top, 0px) + 8px));   /* where a full-screen page's top bar starts: clear of the camera and the phone's own pull-down edge */
     --side: max(var(--gap), var(--inset-l), var(--inset-r));   /* the same on both sides, so the dock sits centred on screen */
     color-scheme: dark;
   }
@@ -257,7 +258,8 @@
   .settings { --ui: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif; position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; padding-inline: var(--side); -webkit-user-select: none; user-select: none; font-family: var(--ui); }
   .settings button, .settings input, .settings output { font-family: var(--ui); }
   .sheet { max-width: 640px; margin-inline: auto; padding-bottom: 28px; }
-  .sheet header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding-block: 10px 6px; background: var(--bg); z-index: 1; }
+  @media (orientation: portrait) { :root { --bar-top: max(56px, calc(env(safe-area-inset-top, 0px) + 12px)); } }   /* the screen saver does not always report the camera, so never less than this */
+  .sheet header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding-block: var(--bar-top) 6px; background: var(--bg); z-index: 1; }
   .sheet h2 { font-family: var(--ui); font-weight: 500; font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--fg); }
   #settingsClose, .back { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); margin-left: -8px; }
   .gt { font: 500 14px/1 var(--ui); letter-spacing: .1px; color: var(--accent); padding: 24px 20px 10px; }
@@ -659,11 +661,30 @@
   const openSettings = () => { settings.hidden = false; $('settingsClose').focus(); };
   const closeSettings = () => { settings.hidden = true; $('settingsBtn').focus(); };
   // The app calls this for the back button and the back gesture: Settings closes first; only then does back leave the dock.
+  let swipedBackAt = -Infinity;
   window.handleBack = () => {
+    if (Date.now() - swipedBackAt < 600) return true;      // the page already acted on this very swipe
     if (!arrange.hidden) { closeArrange(); return true; }
     if (settings.hidden) return false;
     closeSettings(); return true;
   };
+  // Tells the app while Settings or Arrange cards is open: the phone's own back gesture then works in one swipe.
+  const tellSettingsOpen = () => { const h = window.DockHost; if (h && typeof h.settingsOpen === 'function') h.settingsOpen(!settings.hidden || !arrange.hidden); };
+  // A sideways swipe also goes back, for when the phone does not pass its back gesture on (the screen saver). It acts when the
+  // finger lifts: if the phone takes the swipe for its own back gesture, the page gets touchcancel instead and stays out of it.
+  let backSwipe = null;
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0], open = !settings.hidden || !arrange.hidden;
+    backSwipe = open && e.touches.length === 1 && !(e.target.closest && e.target.closest('input')) ? { x: t.clientX, y: t.clientY, fromRight: t.clientX > innerWidth - 40 } : null;
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { backSwipe = null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const s = backSwipe, t = e.changedTouches[0]; backSwipe = null;
+    if (!s || drag || e.touches.length) return;
+    const across = s.fromRight ? s.x - t.clientX : t.clientX - s.x;
+    if (across < 60 || across < Math.abs(t.clientY - s.y) * 1.5) return;
+    if (window.handleBack()) swipedBackAt = Date.now();
+  }, { passive: true });
   // A small tick under the finger when a Settings control is pressed (the app does it; a plain browser does nothing).
   settings.addEventListener('click', e => { const h = window.DockHost; if (e.target.closest && e.target.closest('button') && h && typeof h.haptic === 'function') h.haptic(); });
   $('settingsBtn').onclick = openSettings;
@@ -704,6 +725,7 @@
   const openArrange = () => { settings.hidden = true; renderArrange(); arrange.hidden = false; arrange.scrollTop = 0; $('arrangeClose').focus(); };
   const closeArrange = () => { dropCard(); arrange.hidden = true; setPage(0); $('settingsBtn').focus(); };
   $('arrangeOpen').onclick = openArrange;
+  for (const el of [settings, arrange]) new MutationObserver(tellSettingsOpen).observe(el, { attributes: true, attributeFilter: ['hidden'] });
   $('arrangeClose').onclick = closeArrange;
   $('arrangeReset').onclick = () => { S.cards = DockLogic.normalizeCards(null); saveSettings(); layoutCards(); renderArrange(); };
   // The screen, not the card, holds on to the finger: the card is moved about in the page while it is being dragged.

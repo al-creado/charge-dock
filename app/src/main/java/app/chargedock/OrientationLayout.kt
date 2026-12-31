@@ -24,6 +24,7 @@ class OrientationLayout(context: Context) : FrameLayout(context) {
         if (newDegrees == degrees) return
         degrees = newDegrees
         apply()
+        content?.run { animate().cancel(); alpha = 0f; animate().alpha(1f).setDuration(350L).start() }   // a soft change, not a jump
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
