@@ -1,4 +1,5 @@
-New in 0.0.11:
-• The charging animation now also plays when the dock or screen saver opens while your phone is charging
-• It matches your charger: fast, normal, USB or wireless
-• Tap to close it, or switch it off with Turn down visual effects in Settings
+New in 0.0.12:
+• New Weather card: the temperature now, your city, tomorrow, and the next sunrise or sunset
+• Settings: one swipe from the side takes you back to the dock
+• Settings: the back arrow is lower, clear of the camera
+• Turning the phone is calmer, and the dock never flips upside down
