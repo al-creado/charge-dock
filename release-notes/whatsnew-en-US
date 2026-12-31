@@ -1,4 +1,4 @@
-New in 0.0.10:
-• Plug in with the dock open and a dot-matrix animation plays, different for fast, normal, USB and wireless chargers
-• A tick animation plays when charging reaches your limit or 100% (not while the dock is dimmed)
-• Tap to close an animation, or switch them off with Turn down visual effects in Settings
+New in 0.0.11:
+• The charging animation now also plays when the dock or screen saver opens while your phone is charging
+• It matches your charger: fast, normal, USB or wireless
+• Tap to close it, or switch it off with Turn down visual effects in Settings
