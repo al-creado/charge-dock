@@ -132,7 +132,7 @@
   .tiles .tile .alarm .big { font-size: clamp(22px, min(52cqh, 24cqw), 130px); }
   .tiles .tile .details .big { font-size: clamp(26px, min(50cqh, 26cqw), 140px); }
   #tomorrowTile .details .big { font-size: clamp(24px, min(26cqh, 36cqw), 110px); }
-  #tomorrowSub2 { white-space: nowrap; margin-top: .35em; }
+  #tomorrowSub2 { white-space: nowrap; margin-top: .5em; }
   @media (max-aspect-ratio: 1/1) { .tiles section:not(.single) #tomorrowTile[data-city="true"] .wword { display: none; } }   /* a half-width card: the icon and the city are enough */
   #weatherCity { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   #tomorrowTile .details .sub { font-size: clamp(11px, min(6.5cqh, 7cqw), 18px); line-height: 1.35; }
@@ -200,14 +200,13 @@
     #tomorrowTile .details .sub { font-size: clamp(12px, min(7.5cqh, 6.5cqw), 20px); }
     #notifTile .notif > .big { font-size: clamp(40px, min(46cqh, 30cqw), 130px); }
   }
-  .tiles .tile #tomorrowSub2 { font-size: clamp(10.5px, min(6cqh, 7.4cqw), 18px); }
+  .tiles .tile #tomorrowSub2 { font-size: clamp(11px, min(6.5cqh, 7.6cqw), 18px); line-height: 1.6; }
   @container (min-aspect-ratio: 2/1) {   /* a wide, low card: now on the left, the days on the right */
     #tomorrowTile .details { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; column-gap: 12px; }
     #tomorrowTile .details .big { font-size: clamp(24px, min(40cqh, 17cqw), 90px); align-self: end; }
     #tomorrowSub { align-self: start; }
     .tiles .tile #tomorrowSub2 { grid-column: 2; grid-row: 1 / span 2; font-size: clamp(11px, min(11cqh, 4.4cqw), 18px); }
   }
-  @container (max-height: 100px) { #tomorrowSub2 .later { display: none; } }
   @container (max-height: 125px) { .media { gap: 4px; } .media .keys button { width: 30px; } .media .title { font-size: 14px; } }
   @container (max-height: 130px) { #notifRows { gap: .15em; font-size: 12px; } }
   @container (max-height: 100px) {
@@ -986,15 +985,24 @@
     const line = DockLogic.weatherLine(weather, S.unit), el = $('temp');
     el.textContent = line;
     el.hidden = !line;
-    // The Weather card only exists while there is a real forecast for it; without one Battery details fills the page.
-    const t = DockLogic.weatherCard(weather, S.unit, S.hour12, new Date());
-    $('weatherCity').textContent = weather && weather.name || '';
-    $('tomorrowTile').dataset.city = String(!!(weather && weather.name)); $('weatherDot').hidden = !(weather && weather.name);
-    $('tomorrowTile').hidden = !t;
     dayKey = ''; tick();      // This week shows the forecast too
+    renderWeatherCard();
     layoutCards();
-    if (t) { $('tomorrowBig').textContent = t.big; $('tomorrowSub').textContent = t.sub; 
-      $('tomorrowSub2').replaceChildren(...t.lines.map(l => { const d = document.createElement('div'); d.textContent = l.text; if (l.sun && !l.next) d.className = 'later'; return d; })); }
+  }
+  // The Weather card only exists while there is a real forecast for it. Also called every second, so the sun line follows the
+  // clock; it only touches the page when something changed.
+  let weatherCardShown = '';
+  function renderWeatherCard() {
+    const t = DockLogic.weatherCard(weather, S.unit, S.hour12, new Date()), city = weather && weather.name || '';
+    const key = JSON.stringify([t, city]);
+    if (key === weatherCardShown) return;
+    weatherCardShown = key;
+    $('weatherCity').textContent = city;
+    $('tomorrowTile').dataset.city = String(!!city); $('weatherDot').hidden = !city;
+    $('tomorrowTile').hidden = !t;
+    if (!t) return;
+    $('tomorrowBig').textContent = t.big; $('tomorrowSub').textContent = t.sub;
+    $('tomorrowSub2').replaceChildren(...t.lines.map(l => { const d = document.createElement('div'); d.textContent = l; return d; }));
   }
   async function getJson(url) {
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 10000);
@@ -1283,7 +1291,7 @@
   applySettings();
   showButtons();
   refreshWeather();
-  setInterval(tick, 1000);
+  setInterval(() => { tick(); renderWeatherCard(); }, 1000);
   setInterval(applyDimming, 5000);
 </script>
 </body>

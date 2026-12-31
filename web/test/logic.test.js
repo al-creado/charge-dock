@@ -310,7 +310,7 @@ test('parseIpLocation reads the rough location and tolerates a missing city', ()
 });
 
 test('the request URLs are built safely', () => {
-  assert.equal(forecastUrl(28.6139, 77.209), 'https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto');
+  assert.equal(forecastUrl(28.6139, 77.209), 'https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto');
   assert.equal(geocodeUrl('São Paulo & co'), 'https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo%20%26%20co&count=1&language=en&format=json');
 });
 
@@ -455,20 +455,16 @@ test('parseForecast tolerates a missing rain chance or sun times, and clamps a s
   assert.equal(parseForecast({ current: { temperature_2m: 1, weather_code: 0 }, daily: { ...DAILY, precipitation_probability_max: [0] } }).tomorrow.rain, null);
 });
 
-test('weatherCard: now, the sky, today and tomorrow, likely rain, then sunrise and sunset in full words', () => {
+test('weatherCard: now, the sky, one line for tomorrow, and the next sunrise or sunset', () => {
   const day = (maxC, minC, rain, rise, set) => ({ maxC, minC, code: 1, rain, sunrise: rise, sunset: set });
-  const w = { tempC: 26, feelsC: 29, code: 0, today: day(33, 22, 0, { h: 7, m: 11 }, { h: 18, m: 11 }), tomorrow: day(34, 23, 0, { h: 7, m: 12 }, { h: 18, m: 12 }) };
-  const at = h => new Date(2026, 11, 31, h, 32), lines = (...a) => weatherCard(...a).lines.map(l => l.text), next = (...a) => weatherCard(...a).lines.filter(l => l.next).map(l => l.text);
-  const c = weatherCard(w, 'C', false, at(22));
-  assert.deepEqual([c.big, c.sub], ['26\u00b0', 'Clear \u00b7 feels 29\u00b0']);
-  assert.deepEqual(lines(w, 'C', false, at(22)), ['Today 33\u00b0 / 22\u00b0', 'Tomorrow 34\u00b0 / 23\u00b0', 'Sunrise 07:12', 'Sunset 18:12']);
-  assert.deepEqual(next(w, 'C', false, at(22)), ['Sunrise 07:12'], 'after sunset: tomorrow');
-  assert.deepEqual(next(w, 'C', false, at(5)), ['Sunrise 07:11']);
-  assert.deepEqual(next(w, 'C', true, at(12)), ['Sunset 6:11 PM']);
+  const w = { tempC: 26, code: 0, today: day(33, 22, 0, { h: 7, m: 11 }, { h: 18, m: 11 }), tomorrow: day(34, 23, 0, { h: 7, m: 12 }, { h: 18, m: 12 }) };
+  const at = h => new Date(2026, 11, 31, h, 32);
+  assert.deepEqual(weatherCard(w, 'C', false, at(22)), { big: '26\u00b0', sub: 'Clear', lines: ['Tomorrow 34\u00b0 / 23\u00b0', 'Sunrise 07:12'] });
+  assert.equal(weatherCard(w, 'C', false, at(5)).lines[1], 'Sunrise 07:11');
+  assert.equal(weatherCard(w, 'C', true, at(12)).lines[1], 'Sunset 6:11 PM', 'once the sun is up');
   assert.equal(weatherCard(w, 'F', false, at(22)).big, '79\u00b0');
-  assert.ok(lines({ ...w, tomorrow: { ...w.tomorrow, rain: 60 } }, 'C', false, at(22)).includes('Rain tomorrow 60%'));
-  assert.equal(weatherCard({ ...w, feelsC: 26.5 }, 'C', false, at(22)).sub, 'Clear');
-  assert.deepEqual(lines({ ...w, today: undefined, tomorrow: { ...w.tomorrow, sunrise: null, sunset: null } }, 'C', false, at(22)), ['Tomorrow 34\u00b0 / 23\u00b0']);
+  assert.deepEqual(weatherCard({ ...w, tomorrow: { ...w.tomorrow, rain: 60 } }, 'C', false, at(22)).lines, ['Rain tomorrow 60%', 'Sunrise 07:12']);
+  assert.deepEqual(weatherCard({ ...w, today: undefined, tomorrow: { ...w.tomorrow, sunrise: null } }, 'C', false, at(22)).lines, ['Tomorrow 34\u00b0 / 23\u00b0']);
   assert.equal(weatherCard(null, 'C', false, at(22)), null);
   assert.equal(weatherCard({ tempC: 20, code: 0 }, 'C', false, at(22)), null);
 });
@@ -715,9 +711,8 @@ test('plugFrame: every kind draws at every size, ends on the level, and fills hi
   }
 });
 
-test('parseForecast reads what it feels like, and today', () => {
-  const f = parseForecast({ current: { temperature_2m: 26, apparent_temperature: 28.6, weather_code: 0 }, daily: DAILY });
-  assert.equal(f.feelsC, 28.6);
+test('parseForecast reads today too', () => {
+  const f = parseForecast({ current: { temperature_2m: 26, weather_code: 0 }, daily: DAILY });
   assert.equal(f.today.maxC, DAILY.temperature_2m_max[0]);
   assert.equal(f.today.minC, DAILY.temperature_2m_min[0]);
 });

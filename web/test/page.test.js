@@ -1257,7 +1257,7 @@ test('with internet it shows the temperature for the rough location', async () =
   const { page, context, weatherRequests } = await open({ time: DAY, net: NET });
   await waitForTemp(page, '18° · Mostly clear · Delhi');
   assert.ok(weatherRequests.some(u => u.startsWith('https://get.geojs.io/')), 'asked for a rough location');
-  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto'));
+  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto'));
   assert.equal(await page.evaluate(() => !!document.getElementById('temp').closest('.tile.clock')), true, 'on the clock tile');
   await context.close();
 });
@@ -1756,7 +1756,7 @@ test('with a forecast, page two has a Weather card beside Battery details', asyn
   const t = await tomorrow(page);
   assert.equal(t.shown, true);
   assert.equal(t.single, false);
-  assert.equal(t.text, 'WEATHER · DELHI 18° Mostly clear Today 22° / 14° Tomorrow 24° / 17° Rain tomorrow 60% Sunrise 06:41 Sunset 17:12');
+  assert.equal(t.text, 'WEATHER · DELHI 18° Mostly clear Rain tomorrow 60% Sunset 17:12');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#page1 .tile:not([hidden]) .label')].map(l => l.textContent.trim().replace(/ · sample$/, ''))), ['Battery details', 'Weather·Delhi']);
   await context.close();
 });
@@ -1779,7 +1779,17 @@ test('Weather follows the temperature unit and the 12 or 24-hour setting', async
   const { page, context } = await open({ time: DAY, net: NET_TOMORROW, settings: { unit: 'F', hour12: true } });
   await waitForTemp(page);
   await page.click('.dots [data-page="1"]');
-  assert.equal((await tomorrow(page)).text, 'WEATHER · DELHI 65° Mostly clear Today 72° / 57° Tomorrow 76° / 63° Rain tomorrow 60% Sunrise 6:41 AM Sunset 5:12 PM');
+  assert.equal((await tomorrow(page)).text, 'WEATHER · DELHI 65° Mostly clear Rain tomorrow 60% Sunset 5:12 PM');
+  await context.close();
+});
+
+test('the Weather card moves on from sunset to the next sunrise as the day passes', async () => {
+  const { page, context } = await open({ time: new Date(2026, 10, 17, 17, 11), net: NET_TOMORROW });
+  await waitForTemp(page);
+  await page.click('.dots [data-page="1"]');
+  assert.match((await tomorrow(page)).text, /Sunset 17:12$/);
+  await page.clock.runFor(3 * 60000);
+  assert.match((await tomorrow(page)).text, /Sunrise 06:42$/);
   await context.close();
 });
 

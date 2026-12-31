@@ -69,8 +69,8 @@ only there while something is playing or paused.
 
 ## Weather, dark rooms and the Clock app
 
-- **Weather** (its own card): your city, the temperature now, today and tomorrow, rain if it is likely, and sunrise and
-  sunset. It uses the same weather request as the temperature on the clock and needs no extra permission. When you are
+- **Weather** (its own card): your city, the temperature now and the sky, one line for tomorrow (its high and low, or the rain if
+  it is likely), and the next sunrise or sunset. It uses the same weather request as the temperature on the clock and needs no extra permission. When you are
   offline the card is hidden and the others close up.
 - **Dim in a dark room** (Settings, on by default): the phone's light sensor dims the dock when the room is dark, even
   outside your dim hours, and brings it back when you turn a light on. It needs Auto-dim on. The sensor needs no permission.

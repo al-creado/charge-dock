@@ -341,7 +341,7 @@
   }
 
   const inRange = (v, max) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
-  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto';
+  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto';
   const geocodeUrl = name => 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=en&format=json';
 
   // Tomorrow is the second day of the daily lists. Anything missing or odd means no tomorrow, never a half-filled one.
@@ -358,7 +358,6 @@
     if (!(c && Number.isFinite(c.temperature_2m) && Number.isFinite(c.weather_code))) return null;
     const out = { tempC: c.temperature_2m, code: c.weather_code };
     const today = parseDay(json.daily, 0), tomorrow = parseDay(json.daily, 1);
-    if (Number.isFinite(c.apparent_temperature)) out.feelsC = c.apparent_temperature;
     const days = parseDays(json.daily);
     return { ...out, ...(today && { today }), ...(tomorrow && { tomorrow }), ...(days && { days }) };
   }
@@ -400,22 +399,18 @@
   }
 
 
-  // The Weather card: the temperature now, big; the sky and what it feels like; then lines for today and tomorrow (high / low),
-  // rain tomorrow if it is likely, and sunrise and sunset (tomorrow's, once today's sunset has passed). next marks the sun line
-  // that comes first from now: the only one shown when there is little room.
+  // The Weather card, kept short: the temperature now, big; the sky; one line for tomorrow (its high and low, or the rain if it
+  // is likely); and the next sunrise or sunset, whichever comes first.
   function weatherCard(w, unit, hour12, now) {
     if (!w || !Number.isFinite(w.tempC) || !w.tomorrow) return null;
-    const deg = c => formatTemperature(c, unit), range = d => deg(d.maxC) + ' / ' + deg(d.minC);
+    const deg = c => formatTemperature(c, unit), t = w.today, m = w.tomorrow;
     const at = x => { const f = formatTime(new Date(2000, 0, 1, x.h, x.m), hour12); return f.hh + ':' + f.mm + (f.suffix ? ' ' + f.suffix : ''); };
-    const later = x => x && x.h * 60 + x.m > now.getHours() * 60 + now.getMinutes(), t = w.today, m = w.tomorrow;
-    const sun = t && later(t.sunset) ? t : m, setNext = sun === t && !later(t.sunrise);
-    const feels = Number.isFinite(w.feelsC) && Math.abs(w.feelsC - w.tempC) >= 2 ? 'feels ' + deg(w.feelsC) : '';      // only when it differs enough to matter
+    const later = x => x && x.h * 60 + x.m > now.getHours() * 60 + now.getMinutes();
+    const sun = t && later(t.sunrise) ? 'Sunrise ' + at(t.sunrise) : t && later(t.sunset) ? 'Sunset ' + at(t.sunset) : m.sunrise ? 'Sunrise ' + at(m.sunrise) : '';
     return {
       big: deg(w.tempC),
-      sub: [weatherText(w.code), feels].filter(Boolean).join(' \u00b7 '),
-      lines: [t && { text: 'Today ' + range(t) }, { text: 'Tomorrow ' + range(m) },
-        Number.isFinite(m.rain) && m.rain >= 30 && { text: 'Rain tomorrow ' + m.rain + '%' },
-        sun.sunrise && { text: 'Sunrise ' + at(sun.sunrise), sun: true, next: !setNext }, sun.sunset && { text: 'Sunset ' + at(sun.sunset), sun: true, next: setNext }].filter(Boolean),
+      sub: weatherText(w.code),
+      lines: [Number.isFinite(m.rain) && m.rain >= 30 ? 'Rain tomorrow ' + m.rain + '%' : 'Tomorrow ' + deg(m.maxC) + ' / ' + deg(m.minC), sun].filter(Boolean),
     };
   }
   function parseGeocode(json) {
