@@ -341,25 +341,26 @@
   }
 
   const inRange = (v, max) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
-  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto';
+  const forecastUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto';
   const geocodeUrl = name => 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=en&format=json';
 
   // Tomorrow is the second day of the daily lists. Anything missing or odd means no tomorrow, never a half-filled one.
   const clock = s => { const m = /T(\d{2}):(\d{2})/.exec(typeof s === 'string' ? s : ''); return m ? { h: +m[1], m: +m[2] } : null; };
-  function parseTomorrow(daily) {
+  function parseDay(daily, i) {
     if (!daily) return null;
-    const second = list => (Array.isArray(list) ? list[1] : undefined);
-    const maxC = second(daily.temperature_2m_max), minC = second(daily.temperature_2m_min), code = second(daily.weather_code), rain = second(daily.precipitation_probability_max);
+    const of = list => (Array.isArray(list) ? list[i] : undefined);
+    const maxC = of(daily.temperature_2m_max), minC = of(daily.temperature_2m_min), code = of(daily.weather_code), rain = of(daily.precipitation_probability_max);
     if (!Number.isFinite(maxC) || !Number.isFinite(minC) || !Number.isFinite(code)) return null;
-    return { maxC, minC, code, rain: Number.isFinite(rain) ? Math.max(0, Math.min(100, Math.round(rain))) : null, sunrise: clock(second(daily.sunrise)), sunset: clock(second(daily.sunset)) };
+    return { maxC, minC, code, rain: Number.isFinite(rain) ? Math.max(0, Math.min(100, Math.round(rain))) : null, sunrise: clock(of(daily.sunrise)), sunset: clock(of(daily.sunset)) };
   }
   function parseForecast(json) {
     const c = json && json.current;
     if (!(c && Number.isFinite(c.temperature_2m) && Number.isFinite(c.weather_code))) return null;
     const out = { tempC: c.temperature_2m, code: c.weather_code };
-    const tomorrow = parseTomorrow(json.daily);
+    const today = parseDay(json.daily, 0), tomorrow = parseDay(json.daily, 1);
+    if (Number.isFinite(c.apparent_temperature)) out.feelsC = c.apparent_temperature;
     const days = parseDays(json.daily);
-    return { ...out, ...(tomorrow && { tomorrow }), ...(days && { days }) };
+    return { ...out, ...(today && { today }), ...(tomorrow && { tomorrow }), ...(days && { days }) };
   }
   // The coming days by date, for This week: { '2026-11-18': { maxC, minC, code } }. Days with gaps are left out.
   function parseDays(daily) {
@@ -399,15 +400,22 @@
   }
 
 
-  // The Tomorrow tile: the high big, then the low and the sky, then the chance of rain and the daylight hours.
-  function tomorrowText(t, unit, hour12) {
-    if (!t || !Number.isFinite(t.maxC) || !Number.isFinite(t.minC)) return null;
+  // The Weather card: the temperature now, big; the sky and what it feels like; then lines for today and tomorrow (high / low),
+  // rain tomorrow if it is likely, and sunrise and sunset (tomorrow's, once today's sunset has passed). next marks the sun line
+  // that comes first from now: the only one shown when there is little room.
+  function weatherCard(w, unit, hour12, now) {
+    if (!w || !Number.isFinite(w.tempC) || !w.tomorrow) return null;
+    const deg = c => formatTemperature(c, unit), range = d => deg(d.maxC) + ' / ' + deg(d.minC);
     const at = x => { const f = formatTime(new Date(2000, 0, 1, x.h, x.m), hour12); return f.hh + ':' + f.mm + (f.suffix ? ' ' + f.suffix : ''); };
-    const sun = t.sunrise && t.sunset ? 'Sun ' + at(t.sunrise) + '\u2013' + at(t.sunset) : '';
+    const later = x => x && x.h * 60 + x.m > now.getHours() * 60 + now.getMinutes(), t = w.today, m = w.tomorrow;
+    const sun = t && later(t.sunset) ? t : m, setNext = sun === t && !later(t.sunrise);
+    const feels = Number.isFinite(w.feelsC) && Math.abs(w.feelsC - w.tempC) >= 2 ? 'feels ' + deg(w.feelsC) : '';      // only when it differs enough to matter
     return {
-      big: formatTemperature(t.maxC, unit),
-      sub: ['Low ' + formatTemperature(t.minC, unit), weatherText(t.code)].filter(Boolean).join(' \u00b7 '),
-      sub2: [Number.isFinite(t.rain) ? 'Rain ' + t.rain + '%' : '', sun].filter(Boolean).join('\n'),   // one per line, so a time never splits
+      big: deg(w.tempC),
+      sub: [weatherText(w.code), feels].filter(Boolean).join(' \u00b7 '),
+      lines: [t && { text: 'Today ' + range(t) }, { text: 'Tomorrow ' + range(m) },
+        Number.isFinite(m.rain) && m.rain >= 30 && { text: 'Rain tomorrow ' + m.rain + '%' },
+        sun.sunrise && { text: 'Sunrise ' + at(sun.sunrise), sun: true, next: !setNext }, sun.sunset && { text: 'Sunset ' + at(sun.sunset), sun: true, next: setNext }].filter(Boolean),
     };
   }
   function parseGeocode(json) {
@@ -604,7 +612,7 @@
     return out;
   }
 
-  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, starRays, PLUG_MS, plugKind, chargeEvent, plugFrame, EGG, chargePercent, weatherText, formatTemperature, parseForecast, tomorrowText, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
+  const api = { dotRows, meterDots, METER, weatherIcon, wakeLevel, topUpAt, summarizeNotifications, CARDS, FULL_PAGE, normalizeCards, pagesOf, moveCard, isNight, weekStrip, batteryText, formatTime, normalizeSettings, DEFAULT_SETTINGS, FONTS, ACCENTS, hslToHex, hexToHsl, luminance, visibleAccent, onAccent, parseHexInput, resolveTheme, nightPalette, roomIsDark, LIMIT_STEPS, limitLabel, effectiveLimit, learnLimit, formatHour, THEMES, FLASHES, pickFlash, flashSound, starRays, PLUG_MS, plugKind, chargeEvent, plugFrame, EGG, chargePercent, weatherText, formatTemperature, parseForecast, weatherCard, parseGeocode, parseIpLocation, forecastUrl, geocodeUrl, weatherLine, IP_LOCATION_URL, alarmSummary, batteryDetailsText, healthText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

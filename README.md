@@ -44,7 +44,7 @@ Nothing is unlocked by this. The screen saver already shows over the lock screen
 ## Arranging the cards
 
 In Settings, **Arrange cards** shows the pages. Drag a card to where you want it; the order is saved as you go and **Reset** puts
-the usual one back. Two cards share a page and This week has one to itself. Cards with nothing to show (Tomorrow when offline,
+the usual one back. Two cards share a page and This week has one to itself. Cards with nothing to show (Weather when offline,
 Notifications without access) are left out and return to their place later.
 
 ## Buttons that get out of the way
@@ -67,9 +67,9 @@ Both are off until you turn them on in Settings, and both need the dock to be on
 With notification access on, a card shows the song and artist, how far along it is, and previous, play/pause and next. It is
 only there while something is playing or paused.
 
-## Tomorrow, dark rooms and the Clock app
+## Weather, dark rooms and the Clock app
 
-- **Tomorrow** (its own card): tomorrow's high and low, the sky, the chance of rain, and sunrise and
+- **Weather** (its own card): your city, the temperature now, today and tomorrow, rain if it is likely, and sunrise and
   sunset. It uses the same weather request as the temperature on the clock and needs no extra permission. When you are
   offline the card is hidden and the others close up.
 - **Dim in a dark room** (Settings, on by default): the phone's light sensor dims the dock when the room is dark, even

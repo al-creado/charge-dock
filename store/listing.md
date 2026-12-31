@@ -17,7 +17,7 @@ WHAT YOU GET
 - A large clock with the date and, when you are online, the temperature
 - Battery tile with the charge level, and "Charging rapidly" or "Charging slowly" the way your phone says it, plus where the power comes from (charger, USB or wireless)
 - Next alarm: the time of your next alarm and how long until it rings (tap it to open your Clock app)
-- Tomorrow: the high and low, chance of rain, sunrise and sunset
+- Weather for your city: now, today and tomorrow, with rain, sunrise and sunset
 - Battery details: temperature, voltage and battery health
 - This week: the week at a glance, with the forecast for the days ahead
 - Now playing (optional): the song and artist, with play, pause and skip

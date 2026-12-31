@@ -1091,7 +1091,7 @@ test('the arrow keys move a card too, Reset puts the usual order back, and unava
   await page.keyboard.press('ArrowLeft');
   assert.deepEqual((await pageCards(page))[0], ['alarm', 'batt']);
   assert.equal(await page.evaluate(() => document.activeElement.dataset.card), 'alarm', 'keeps the focus');
-  assert.match(await page.textContent('#arrangeAway'), /Notifications appears when you turn on notification access.*Tomorrow appears when you are online/);
+  assert.match(await page.textContent('#arrangeAway'), /Notifications appears when you turn on notification access.*Weather appears when you are online/);
   await page.click('#arrangeReset');
   assert.deepEqual((await pageCards(page))[0], ['batt', 'alarm']);
   await context.close();
@@ -1257,7 +1257,7 @@ test('with internet it shows the temperature for the rough location', async () =
   const { page, context, weatherRequests } = await open({ time: DAY, net: NET });
   await waitForTemp(page, '18° · Mostly clear · Delhi');
   assert.ok(weatherRequests.some(u => u.startsWith('https://get.geojs.io/')), 'asked for a rough location');
-  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto'));
+  assert.ok(weatherRequests.includes('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto'));
   assert.equal(await page.evaluate(() => !!document.getElementById('temp').closest('.tile.clock')), true, 'on the clock tile');
   await context.close();
 });
@@ -1749,19 +1749,19 @@ test('Escape still closes Settings', async () => {
 const NET_TOMORROW = { ...NET, forecast: { current: { temperature_2m: 18.4, weather_code: 1 }, daily: { weather_code: [1, 2], temperature_2m_max: [22, 24.4], temperature_2m_min: [14, 17.4], precipitation_probability_max: [10, 60], sunrise: ['2026-11-17T06:41', '2026-11-18T06:42'], sunset: ['2026-11-17T17:12', '2026-11-18T17:05'] } } };
 const tomorrow = page => page.evaluate(() => ({ shown: !document.getElementById('tomorrowTile').hidden, text: document.getElementById('tomorrowTile').innerText.replace(/\s+/g, ' ').trim(), single: document.getElementById('page1').classList.contains('single') }));
 
-test('with a forecast, page two has a Tomorrow tile beside Battery details', async () => {
+test('with a forecast, page two has a Weather card beside Battery details', async () => {
   const { page, context } = await open({ time: DAY, net: NET_TOMORROW });
   await waitForTemp(page);
   await page.click('.dots [data-page="1"]');
   const t = await tomorrow(page);
   assert.equal(t.shown, true);
   assert.equal(t.single, false);
-  assert.equal(t.text, 'TOMORROW 24° Low 17° · Partly cloudy Rain 60% Sun 06:42–17:05');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#page1 .tile:not([hidden]) .label')].map(l => l.textContent.trim().replace(/ · sample$/, ''))), ['Battery details', 'Tomorrow']);
+  assert.equal(t.text, 'WEATHER · DELHI 18° Mostly clear Today 22° / 14° Tomorrow 24° / 17° Rain tomorrow 60% Sunrise 06:41 Sunset 17:12');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#page1 .tile:not([hidden]) .label')].map(l => l.textContent.trim().replace(/ · sample$/, ''))), ['Battery details', 'Weather·Delhi']);
   await context.close();
 });
 
-test('without a forecast (offline, or no daily data) there is no Tomorrow tile and Battery details fills the page', async () => {
+test('without a forecast (offline, or no daily data) there is no Weather card and Battery details fills the page', async () => {
   for (const net of [undefined, NET]) {
     const { page, context } = await open({ time: DAY, net });
     if (net) await waitForTemp(page);
@@ -1775,16 +1775,16 @@ test('without a forecast (offline, or no daily data) there is no Tomorrow tile a
   }
 });
 
-test('Tomorrow follows the temperature unit and the 12 or 24-hour setting', async () => {
+test('Weather follows the temperature unit and the 12 or 24-hour setting', async () => {
   const { page, context } = await open({ time: DAY, net: NET_TOMORROW, settings: { unit: 'F', hour12: true } });
   await waitForTemp(page);
   await page.click('.dots [data-page="1"]');
-  assert.equal((await tomorrow(page)).text, 'TOMORROW 76° Low 63° · Partly cloudy Rain 60% Sun 6:42 AM–5:05 PM');
+  assert.equal((await tomorrow(page)).text, 'WEATHER · DELHI 65° Mostly clear Today 72° / 57° Tomorrow 76° / 63° Rain tomorrow 60% Sunrise 6:41 AM Sunset 5:12 PM');
   await context.close();
 });
 
 for (const [w, h] of [[915, 412], [800, 360], [412, 915], [360, 800]]) {
-  test(`the Tomorrow tile and Battery details both fit, unclipped, at ${w}x${h}`, async () => {
+  test(`the Weather card and Battery details both fit, unclipped, at ${w}x${h}`, async () => {
     const { page, context } = await open({ width: w, height: h, time: DAY, net: NET_TOMORROW, settings: { hour12: true } });
     await waitForTemp(page);
     await page.click('.dots [data-page="1"]');
