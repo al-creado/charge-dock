@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
   await page.goto('file://' + path.resolve(__dirname, '..', 'web', 'index.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
+    greeted = true;   // no opening animation in the picture
     window.setBattery(0.64, true, 3300, true);
     window.setNextAlarm(new Date(2026, 10, 18, 6, 30).getTime());
   });

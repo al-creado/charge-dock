@@ -10,7 +10,7 @@ test.after(async () => { await browser.close(); });
 
 // Opens the page in a fresh context; collects errors and any non-file network requests.
 const WEATHER_HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'get.geojs.io'];
-async function open({ width = 915, height = 412, time, settings, rawStorage, init, net, touch = false } = {}) {
+async function open({ greet = false, width = 915, height = 412, time, settings, rawStorage, init, net, touch = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: 'dark', hasTouch: touch });
   const page = await context.newPage();
   page.setDefaultTimeout(2000);
@@ -35,6 +35,7 @@ async function open({ width = 915, height = 412, time, settings, rawStorage, ini
   // Freeze the pretend clock: otherwise it also runs in real time between steps, and a slow CI machine misses short moments.
   if (time) await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.waitForLoadState('load');
+  if (!greet) await page.evaluate(() => { greeted = true; });      // most tests are not about the animation that plays when the dock opens
   return { page, context, problems, external, weatherRequests, network };
 }
 
@@ -2534,6 +2535,24 @@ test('reaching the limit or full plays the done animation, but not while dimmed 
     await page.evaluate(() => window.setBattery(.8, false, -1, true, 'ac', ''));
     await page.clock.runFor(300);
     assert.equal(await page.isVisible('#plug'), expected, JSON.stringify([settings, dim]));
+    await context.close();
+  }
+});
+
+test('opening the dock while the phone is already charging plays the charger animation once', async () => {
+  for (const [first, expected] of [[[.5, true, 1800, true, 'ac', 'fast'], 'fast'], [[.5, true, 1800, true, 'wireless', ''], 'wireless'],
+    [[.5, false, -1, false, '', ''], ''], [[.8, false, -1, true, 'ac', ''], ''], [[1, true, -1, true, 'ac', ''], '']]) {
+    const { page, context, problems } = await open({ time: DAY, greet: true });
+    await page.evaluate(() => { window.__kinds = []; const f = DockLogic.plugFrame; DockLogic.plugFrame = (k, ...a) => { if (__kinds.at(-1) !== k) __kinds.push(k); return f(k, ...a); }; });
+    await page.evaluate(a => window.setBattery(...a), first);
+    await page.clock.runFor(1500);
+    assert.equal(await page.isVisible('#plug'), expected !== '', JSON.stringify(first));
+    await page.clock.runFor(4000);
+    await page.evaluate(a => window.setBattery(...a), first);
+    await page.clock.runFor(15000);
+    assert.equal(await page.isVisible('#plug'), false);
+    assert.equal(await page.evaluate(() => __kinds.join()), expected, 'once');
+    assert.deepEqual(problems, []);
     await context.close();
   }
 });

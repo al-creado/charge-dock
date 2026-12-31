@@ -919,6 +919,7 @@
     $('ringFill').style.strokeDashoffset = String(known ? 251.3 * (1 - Math.min(level, 1)) : 251.3);
   }
   // ---- dot-matrix animations: plugging in, and charging done ----
+  let greeted = false;      // the dock has had its first real battery reading
   let plugTimer = null, plugFrameId = 0, plugStart = 0, lastPlug = -Infinity;
   function stopPlug() { cancelAnimationFrame(plugFrameId); clearTimeout(plugTimer); plugTimer = null; $('plug').hidden = true; }
   function playPlug(kind) {
@@ -950,11 +951,11 @@
   function noticeCharger(event, pluggedIn, source, speed) {
     if (!pluggedIn) { if (plugTimer) stopPlug(); return; }
     const kind = DockLogic.plugKind(source, speed);
-    if (event === 'plug') {
+    if (event === 'plug' || event === 'open') {
       if (performance.now() - lastPlug < 10000) return;              // a loose cable or a wobbly wireless pad
       lastPlug = performance.now();
       clearTimeout(plugTimer);                                       // a fast charger takes a moment to say so
-      plugTimer = setTimeout(() => { const [, , , still, src, spd] = lastBattery; if (still) playPlug(DockLogic.plugKind(src, spd)); }, kind === 'ac' ? 900 : 150);
+      plugTimer = setTimeout(() => { const [, , , still, src, spd] = lastBattery; if (still) playPlug(DockLogic.plugKind(src, spd)); }, event === 'open' || kind === 'ac' ? 900 : 150);
     } else if (event === 'done' && !$('dock').classList.contains('dim')) playPlug('done');      // never lights up a dark bedroom
   }
   $('plug').addEventListener('pointerdown', stopPlug);
@@ -963,7 +964,9 @@
     const before = { level: lastBattery[0], charging: lastBattery[1], pluggedIn: lastBattery[3] };
     lastBattery = [level, charging, secsToFull, pluggedIn, source, speed];
     if (!eggRunning) renderBattery();   // a hidden effect may be showing; the newest reading appears when it ends
-    noticeCharger(DockLogic.chargeEvent(before, { level, charging, pluggedIn }, DockLogic.effectiveLimit(S.chargeLimit, learnedLimit)), pluggedIn, source, speed);
+    const opening = !greeted && Number.isFinite(level) && level >= 0;       // it often opens after the phone was plugged in: the screen saver
+    if (opening) greeted = true;
+    noticeCharger(opening && pluggedIn && charging && level < 1 ? 'open' : DockLogic.chargeEvent(before, { level, charging, pluggedIn }, DockLogic.effectiveLimit(S.chargeLimit, learnedLimit)), pluggedIn, source, speed);
   };
   window.setBattery(-1, true, -1);
 

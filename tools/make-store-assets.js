@@ -35,6 +35,7 @@ async function openDock(browser, { width, height, scale, settings = {}, page: pa
   await page.goto(PAGE);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
+    greeted = true;   // no opening animation in the pictures
     window.setBattery(0.82, true, 2280, true, 'ac', 'fast');
     window.setNextAlarm(new Date(2026, 10, 30 + 1, 6, 30).getTime());
     window.setBatteryDetails(31.2, 4210, 2);

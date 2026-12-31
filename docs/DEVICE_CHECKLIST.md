@@ -88,5 +88,5 @@ Tick each line pass or fail. Any fail is a bug to report.
 - [ ] Settings, clock font Mono or Sans: plain numbers and the thin ring come back.
 - [ ] The charge limit is a thin white tick on the rim, and the dots between your level and the tick are a little brighter than the rest.
 - [ ] Turn the media volume up and hold the battery card for the full charge-up: the flash has a sound. It is much quieter while the dock is dimmed, and silent with the media volume at zero.
-- [ ] With the dock open and unplugged, plug in a charger: a full-screen dot animation plays for about 3 seconds (a bolt for fast charging, a plug for a normal charger, the USB sign for a computer, ripples for wireless), ending on the battery level. A tap closes it.
+- [ ] With the dock open and unplugged, plug in a charger: a full-screen dot animation plays for about 3 seconds (a bolt for fast charging, a plug for a normal charger, the USB sign for a computer, ripples for wireless), ending on the battery level. A tap closes it. The same animation plays when the dock or the screen saver opens while the phone is charging.
 - [ ] When charging reaches the limit or 100%, a tick animation plays once. It does not play while the dock is dimmed, and neither plays with **Turn down visual effects** on.
